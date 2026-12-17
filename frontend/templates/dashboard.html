@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>NewsFlow — News Automation</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/css/app.css?v=3.7.0">
+<link rel="stylesheet" href="/static/css/distribution.css?v=1.0.0">
+</head>
+<body>
+
+<!-- Sign in -->
+<div id="login-screen" class="login hidden">
+  <form class="login-card" id="login-form">
+    <div class="brand"><span class="brand-mark">N</span><span>NewsFlow</span></div>
+    <h1>Sign in</h1>
+    <p class="muted">Use your admin or editor account.</p>
+    <div id="login-error" class="notice bad hidden" role="alert"></div>
+    <label class="field"><span>Email</span><input type="email" id="login-email" autocomplete="email" required></label>
+    <label class="field"><span>Password</span><input type="password" id="login-password" autocomplete="current-password" required></label>
+    <button class="btn primary block" id="login-btn" type="submit">Sign in</button>
+  </form>
+</div>
+
+<div id="app" class="app hidden">
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">N</span><span>NewsFlow</span></div>
+    <nav class="nav" id="nav">
+      <button class="nav-item active" data-view="overview">Overview</button>
+      <button class="nav-item" data-view="approvals">Approvals <span class="count hidden" id="approval-count"></span></button>
+      <button class="nav-item" data-view="news">News</button>
+      <button class="nav-item" data-view="websites">Websites</button>
+      <button class="nav-item" data-view="history">History</button>
+      <button class="nav-item" data-view="settings">Settings</button>
+      <button class="nav-item" data-view="distribution">News Distribution Bot</button>
+      <button class="nav-item" data-view="whatsapp">WhatsApp Automation</button>
+    </nav>
+    <div class="user">
+      <div class="user-info"><strong id="user-name">Admin</strong><span class="muted" id="user-role">admin</span></div>
+      <button class="btn small" id="logout-btn">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="page-title">Overview</h1>
+      <div class="scheduler">
+        <span class="pill" id="sched-pill"><i></i><span id="sched-text">Loading…</span></span>
+        <button class="btn primary" id="btn-start">Start scheduler</button>
+        <button class="btn danger hidden" id="btn-stop">Stop scheduler</button>
+        <button class="btn" id="btn-run">Run now</button>
+        <button class="btn hidden" id="btn-cancel">Cancel run</button>
+      </div>
+    </header>
+
+    <div class="progress hidden" id="progress" role="status" aria-live="polite">
+      <div class="progress-text"><strong id="progress-phase">Starting</strong><span class="muted" id="progress-detail"></span><b id="progress-percent">0%</b></div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="progress-track"><div id="progress-fill"></div></div>
+    </div>
+
+    <div class="content" id="content">
+
+      <section class="view active" id="view-overview">
+        <div id="warnings"></div>
+        <div class="hero" id="hero" data-state="off">
+          <div class="hero-main">
+            <span class="hero-dot"></span>
+            <div><h2 id="hero-title">Loading…</h2><p class="muted" id="hero-sub"></p></div>
+          </div>
+          <div class="hero-run hidden" id="hero-run">
+            <div class="hero-run-text"><strong id="hero-phase"></strong><span class="muted" id="hero-detail"></span><b id="hero-percent"></b></div>
+            <div class="progress-track"><div id="hero-fill"></div></div>
+          </div>
+        </div>
+        <div class="stats" id="stats"></div>
+        <div class="overview-grid">
+          <div class="card flush">
+            <div class="card-head"><h2>Latest news</h2><button class="btn small quiet" data-goto="news">View all</button></div>
+            <div id="latest"></div>
+          </div>
+          <div class="card flush">
+            <div class="card-head"><h2>Websites</h2><button class="btn small quiet" data-goto="websites">Manage</button></div>
+            <div id="site-mini"></div>
+          </div>
+        </div>
+        <p class="foot-line muted" id="foot-line"></p>
+      </section>
+
+      <section class="view" id="view-approvals">
+        <div class="toolbar">
+          <button class="btn primary" id="approve-selected">Approve selected</button>
+          <button class="btn danger" id="reject-selected">Reject selected</button>
+          <button class="btn" data-refresh>Refresh</button>
+        </div>
+        <div class="card flush">
+          <div class="scroll"><table class="table" id="approvals-table"><thead><tr><th class="tight"><input type="checkbox" id="approve-all" aria-label="Select all"></th><th>Headline</th><th>Website</th><th>Category</th><th>Published</th><th></th></tr></thead><tbody id="approvals-body"></tbody></table></div>
+          <div class="table-foot"><span id="approvals-total"></span><div class="pager" id="approvals-pager"></div></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-news">
+        <div class="toolbar">
+          <input class="grow" type="search" id="news-search" placeholder="Search headline or stock symbol" aria-label="Search">
+          <select id="news-group" aria-label="Status">
+            <option value="">All news</option><option value="approval">Awaiting approval</option><option value="queue">In progress</option>
+            <option value="published">Uploaded to website</option><option value="duplicates">Duplicates</option>
+            <option value="restricted">Paywalled / restricted</option><option value="failed">Failed / retrying</option><option value="drafts">Website drafts (low score / review)</option><option value="skipped">Skipped</option>
+          </select>
+          <select id="news-source" aria-label="Website"><option value="">All websites</option></select>
+          <button class="btn" data-refresh>Refresh</button>
+        </div>
+        <div class="bulkbar hidden" id="news-bulk" role="region" aria-label="Selected news">
+          <strong id="bulk-count"></strong>
+          <button class="btn small primary hidden" id="bulk-publish">Publish drafts</button>
+          <button class="btn small danger" id="bulk-delete">Delete selected</button>
+          <button class="btn small quiet" id="bulk-clear">Clear</button>
+        </div>
+        <div class="card flush">
+          <div class="list-head"><label class="check"><input type="checkbox" id="news-all"> <span>Select all on this page</span></label><span class="muted" id="news-total"></span></div>
+          <div class="news-list" id="news-list"></div>
+          <div class="table-foot"><span></span><div class="pager" id="news-pager"></div></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-distribution"><div id="dist-root"></div></section>
+      <section class="view" id="view-whatsapp"><div id="wa-root"></div></section>
+
+      <section class="view" id="view-websites">
+        <div class="toolbar">
+          <button class="btn primary" id="site-add">Add website</button>
+          <button class="btn" id="site-import">Add many (document or list)</button>
+          <button class="btn" data-refresh>Refresh</button>
+          <input class="grow" type="search" id="site-search" placeholder="Find a website" aria-label="Find a website">
+          <span class="muted" id="site-summary"></span>
+          <button class="btn quiet" id="site-reset">Reset to defaults</button>
+        </div>
+        <div id="site-groups"></div>
+        <div class="card" data-tone="violet">
+          <h2>Where news is published on your website</h2>
+          <p class="muted">Each article is placed from its own content (headline, summary and text), not from the website it came from. These are the places your website already files news under.</p>
+          <div id="category-map"></div>
+        </div>
+      </section>
+
+      <section class="view" id="view-history">
+        <div class="card flush">
+          <div class="scroll"><table class="table"><thead><tr><th>Finished</th><th>Trigger</th><th>Duration</th><th>Result</th></tr></thead><tbody id="runs-body"></tbody></table></div>
+        </div>
+        <div class="toolbar">
+          <h2 class="grow">Activity log</h2>
+          <select id="log-level" aria-label="Level"><option value="">All levels</option><option value="INFO">Info</option><option value="WARNING">Warnings</option><option value="ERROR">Errors</option></select>
+          <select id="log-hours" aria-label="Period"><option value="24">Last 24 hours</option><option value="72">Last 3 days</option><option value="168">Last 7 days</option></select>
+          <button class="btn" data-refresh>Refresh</button>
+        </div>
+        <div class="card flush log" id="log"></div>
+      </section>
+
+      <section class="view" id="view-settings">
+        <div class="two top">
+          <div>
+            <form class="card" data-tone="blue" id="ai-form">
+              <h2>Content Generation API (AI)</h2>
+              <label class="check"><input type="checkbox" id="ai-enabled"> Write articles with AI</label>
+              <fieldset class="choices"><legend>Provider</legend>
+                <label><input type="radio" name="provider" value="groq"><span>Groq</span></label>
+                <label><input type="radio" name="provider" value="gemini"><span>Google Gemini</span></label>
+                <label><input type="radio" name="provider" value="openai"><span>OpenAI (ChatGPT)</span></label>
+              </fieldset>
+              <label class="field"><span>Model</span><input id="ai-model" list="ai-model-list" autocomplete="off"><datalist id="ai-model-list"></datalist></label>
+              <label class="field"><span id="ai-key-label">API key</span><input type="password" id="ai-key" autocomplete="new-password" placeholder="Leave blank to keep the current key"></label>
+              <details><summary>Advanced</summary>
+                <label class="field"><span>Scoring model (blank = same model)</span><input id="ai-score-model" autocomplete="off"></label>
+              </details>
+              <div class="row"><button class="btn primary" type="submit">Save AI settings</button><button class="btn" type="button" id="ai-test">Test connection</button></div>
+              <div class="notice hidden" id="ai-result"></div>
+            </form>
+          </div>
+          <form id="settings-form">
+            <div id="settings-groups"></div>
+            <div class="row sticky"><button class="btn primary" type="submit">Save settings</button><button class="btn" type="button" id="sitemap-test">Test sitemap</button><button class="btn" type="button" id="image-test">Test image service</button></div>
+            <div class="notice hidden" id="sitemap-result"></div>
+          </form>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<div class="backdrop hidden" id="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-head"><h2 id="modal-title"></h2><button class="btn small" id="modal-close">Close</button></div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<div class="toast hidden" id="toast" role="status"></div>
+
+<script src="/static/js/app.js?v=3.8.4"></script>
+<script src="/static/js/distribution.js?v=1.0.2"></script>
+<script src="/static/js/whatsapp_automation.js?v=1.0.1"></script>
+</body>
+</html>

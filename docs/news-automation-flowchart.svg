@@ -1,0 +1,168 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1512" width="1200" height="1512" font-family="Segoe UI, Arial, Helvetica, sans-serif"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="context-stroke"/></marker></defs><rect width="1200" height="1512" fill="#f7f8fa"/><text x="30" y="44" font-size="25" fill="#101828" font-weight="700" text-anchor="start">NewsFlow: main steps and paid AI calls</text>
+<text x="30" y="70" font-size="14" fill="#667085" font-weight="400" text-anchor="start">Token figures are for one news item.</text>
+<rect x="30" y="84" width="30" height="16" rx="5" fill="#fffaeb" stroke="#b54708" stroke-width="2"/>
+<text x="68" y="97" font-size="12.5" fill="#475467" font-weight="400" text-anchor="start">paid call for every news</text>
+<rect x="250" y="84" width="30" height="16" rx="5" fill="#fff" stroke="#b54708" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="288" y="97" font-size="12.5" fill="#475467" font-weight="400" text-anchor="start">paid call only sometimes</text>
+<rect x="470" y="84" width="30" height="16" rx="5" fill="#fef3f2" stroke="#b42318" stroke-width="1.2"/>
+<text x="508" y="97" font-size="12.5" fill="#475467" font-weight="400" text-anchor="start">news is skipped</text>
+<text x="760" y="128" font-size="12.5" fill="#7a2e0e" font-weight="700" text-anchor="start">PAID API (Gemini / Groq / OpenAI)</text>
+<rect x="280" y="140" width="430" height="76" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<circle cx="308" cy="178.0" r="14" fill="#1d4ed8"/>
+<text x="308" y="183.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="334" y="165.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Scheduler starts</text>
+<text x="334" y="184.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">each website on its own interval,</text>
+<text x="334" y="201.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">e.g. 15, 30 or 60 minutes, 24/7</text>
+<path d="M710 178.0 L760 178.0" stroke="#d0d5dd" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="768" y="182.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">No AI call (free)</text>
+<rect x="280" y="246" width="430" height="76" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<circle cx="308" cy="284.0" r="14" fill="#1d4ed8"/>
+<text x="308" y="289.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="334" y="271.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Collect new articles</text>
+<text x="334" y="290.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">from the websites you switched on</text>
+<text x="334" y="307.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">title, summary, full text, image</text>
+<path d="M710 284.0 L760 284.0" stroke="#b54708" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="760" y="249.0" width="410" height="70" rx="10" fill="#ffffff" stroke="#b54708" stroke-width="1.4" stroke-dasharray="6 4"/>
+<rect x="772" y="261.0" width="58" height="24" rx="12" fill="#fffaeb" stroke="#b54708" stroke-width="1"/>
+<text x="801" y="278.0" font-size="12" fill="#7a2e0e" font-weight="700" text-anchor="middle">A</text>
+<text x="842" y="277.0" font-size="13.5" fill="#101828" font-weight="600" text-anchor="start">Paywall check</text>
+<text x="1156" y="277.0" font-size="14" fill="#7a2e0e" font-weight="700" text-anchor="end">~500</text>
+<text x="842" y="301.0" font-size="12" fill="#667085" font-weight="400" text-anchor="start">only when a page&#x27;s paywall signals are unclear</text>
+<rect x="280" y="352" width="430" height="76" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<circle cx="308" cy="390.0" r="14" fill="#1d4ed8"/>
+<text x="308" y="395.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">3</text>
+<text x="334" y="377.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Remove unwanted news</text>
+<text x="334" y="396.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">breaking / top news, live blogs, tips,</text>
+<text x="334" y="413.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">paywalled, too short, opinion pieces</text>
+<path d="M710 390.0 L760 390.0" stroke="#b54708" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="760" y="355.0" width="410" height="70" rx="10" fill="#ffffff" stroke="#b54708" stroke-width="1.4" stroke-dasharray="6 4"/>
+<rect x="772" y="367.0" width="58" height="24" rx="12" fill="#fffaeb" stroke="#b54708" stroke-width="1"/>
+<text x="801" y="384.0" font-size="12" fill="#7a2e0e" font-weight="700" text-anchor="middle">B</text>
+<text x="842" y="383.0" font-size="13.5" fill="#101828" font-weight="600" text-anchor="start">Opinion check</text>
+<text x="1156" y="383.0" font-size="14" fill="#7a2e0e" font-weight="700" text-anchor="end">~450</text>
+<text x="842" y="407.0" font-size="12" fill="#667085" font-weight="400" text-anchor="start">only when the signals disagree</text>
+<path d="M280 390.0 L238 390.0" stroke="#b42318" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<text x="260" y="383.0" font-size="11.5" fill="#b42318" font-weight="600" text-anchor="middle">skip</text>
+<rect x="30" y="363.0" width="208" height="54" rx="8" fill="#fef3f2" stroke="#b42318" stroke-width="1.2"/>
+<text x="134" y="386.0" font-size="12" fill="#912018" font-weight="600" text-anchor="middle">Skipped</text>
+<text x="134" y="403.0" font-size="12" fill="#912018" font-weight="400" text-anchor="middle">usually 0 tokens</text>
+<rect x="280" y="458" width="430" height="76" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<circle cx="308" cy="496.0" r="14" fill="#1d4ed8"/>
+<text x="308" y="501.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">4</text>
+<text x="334" y="483.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Check for duplicates</text>
+<text x="334" y="502.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">same summary in meaning, collected</text>
+<text x="334" y="519.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">before or on your website (48 hours)</text>
+<path d="M710 496.0 L760 496.0" stroke="#b54708" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="760" y="461.0" width="410" height="70" rx="10" fill="#ffffff" stroke="#b54708" stroke-width="1.4" stroke-dasharray="6 4"/>
+<rect x="772" y="473.0" width="58" height="24" rx="12" fill="#fffaeb" stroke="#b54708" stroke-width="1"/>
+<text x="801" y="490.0" font-size="12" fill="#7a2e0e" font-weight="700" text-anchor="middle">C</text>
+<text x="842" y="489.0" font-size="13.5" fill="#101828" font-weight="600" text-anchor="start">Same story?</text>
+<text x="1156" y="489.0" font-size="14" fill="#7a2e0e" font-weight="700" text-anchor="end">~250</text>
+<text x="842" y="513.0" font-size="12" fill="#667085" font-weight="400" text-anchor="start">only for close pairs (+ free embeddings)</text>
+<path d="M280 496.0 L238 496.0" stroke="#b42318" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<text x="260" y="489.0" font-size="11.5" fill="#b42318" font-weight="600" text-anchor="middle">skip</text>
+<rect x="30" y="469.0" width="208" height="54" rx="8" fill="#fef3f2" stroke="#b42318" stroke-width="1.2"/>
+<text x="134" y="492.0" font-size="12" fill="#912018" font-weight="600" text-anchor="middle">Duplicate</text>
+<text x="134" y="509.0" font-size="12" fill="#912018" font-weight="400" text-anchor="middle">0 to 250 tokens</text>
+<rect x="280" y="564" width="430" height="76" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<circle cx="308" cy="602.0" r="14" fill="#1d4ed8"/>
+<text x="308" y="607.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">5</text>
+<text x="334" y="597.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Approval</text>
+<text x="334" y="616.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">automatic (or manual if you choose)</text>
+<path d="M710 602.0 L760 602.0" stroke="#d0d5dd" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="768" y="606.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">No AI call (free)</text>
+<rect x="280" y="670" width="430" height="76" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<circle cx="308" cy="708.0" r="14" fill="#1d4ed8"/>
+<text x="308" y="713.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">6</text>
+<text x="334" y="703.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Match stock and sector</text>
+<text x="334" y="722.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">from your stocks list</text>
+<path d="M710 708.0 L760 708.0" stroke="#b54708" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="760" y="673.0" width="410" height="70" rx="10" fill="#ffffff" stroke="#b54708" stroke-width="1.4" stroke-dasharray="6 4"/>
+<rect x="772" y="685.0" width="58" height="24" rx="12" fill="#fffaeb" stroke="#b54708" stroke-width="1"/>
+<text x="801" y="702.0" font-size="12" fill="#7a2e0e" font-weight="700" text-anchor="middle">D</text>
+<text x="842" y="701.0" font-size="13.5" fill="#101828" font-weight="600" text-anchor="start">Confirm the stock</text>
+<text x="1156" y="701.0" font-size="14" fill="#7a2e0e" font-weight="700" text-anchor="end">~850</text>
+<text x="842" y="725.0" font-size="12" fill="#667085" font-weight="400" text-anchor="start">only when a listed company is named</text>
+<rect x="280" y="776" width="430" height="92" rx="10" fill="#ecfdf3" stroke="#067647" stroke-width="1.5"/>
+<circle cx="308" cy="822.0" r="14" fill="#067647"/>
+<text x="308" y="827.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">7</text>
+<text x="334" y="809.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Rewrite as an original article</text>
+<text x="334" y="828.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">copy and figure checks;</text>
+<text x="334" y="845.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">image is drawn at the same time (free)</text>
+<path d="M710 822.0 L760 822.0" stroke="#b54708" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="760" y="787.0" width="410" height="70" rx="10" fill="#fffaeb" stroke="#b54708" stroke-width="2.2"/>
+<rect x="772" y="799.0" width="58" height="24" rx="12" fill="#b54708" stroke="#b54708" stroke-width="1"/>
+<text x="801" y="816.0" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">1</text>
+<text x="842" y="815.0" font-size="13.5" fill="#101828" font-weight="600" text-anchor="start">Write the article</text>
+<text x="1156" y="815.0" font-size="14" fill="#7a2e0e" font-weight="700" text-anchor="end">~2,400</text>
+<text x="842" y="839.0" font-size="12" fill="#667085" font-weight="400" text-anchor="start">1,900 to 3,000, depending on source length</text>
+<rect x="280" y="898" width="430" height="76" rx="10" fill="#ecfdf3" stroke="#067647" stroke-width="1.5"/>
+<circle cx="308" cy="936.0" r="14" fill="#067647"/>
+<text x="308" y="941.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">8</text>
+<text x="334" y="931.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Score importance 0 to 100</text>
+<text x="334" y="950.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">decides the grade A to D</text>
+<path d="M710 936.0 L760 936.0" stroke="#b54708" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<rect x="760" y="901.0" width="410" height="70" rx="10" fill="#fffaeb" stroke="#b54708" stroke-width="2.2"/>
+<rect x="772" y="913.0" width="58" height="24" rx="12" fill="#b54708" stroke="#b54708" stroke-width="1"/>
+<text x="801" y="930.0" font-size="12" fill="#fff" font-weight="700" text-anchor="middle">2</text>
+<text x="842" y="929.0" font-size="13.5" fill="#101828" font-weight="600" text-anchor="start">Score the article</text>
+<text x="1156" y="929.0" font-size="14" fill="#7a2e0e" font-weight="700" text-anchor="end">~900</text>
+<text x="842" y="953.0" font-size="12" fill="#667085" font-weight="400" text-anchor="start">reads the new title, summary and article</text>
+<rect x="280" y="1004" width="430" height="76" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<circle cx="308" cy="1042.0" r="14" fill="#1d4ed8"/>
+<text x="308" y="1047.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">9</text>
+<text x="334" y="1037.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Is the score 60 or more?</text>
+<text x="334" y="1056.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">minimum can be changed in Settings</text>
+<path d="M710 1042.0 L760 1042.0" stroke="#d0d5dd" stroke-width="1.5" stroke-dasharray="3 4"/>
+<text x="768" y="1046.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">No AI call (free)</text>
+<path d="M280 1042.0 L238 1042.0" stroke="#b42318" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<text x="260" y="1035.0" font-size="11.5" fill="#b42318" font-weight="600" text-anchor="middle">no</text>
+<rect x="30" y="1006.5" width="208" height="71" rx="8" fill="#fef3f2" stroke="#b42318" stroke-width="1.2"/>
+<text x="134" y="1029.5" font-size="12" fill="#912018" font-weight="600" text-anchor="middle">Low score</text>
+<text x="134" y="1046.5" font-size="12" fill="#912018" font-weight="400" text-anchor="middle">3,300 to 4,200</text>
+<text x="134" y="1063.5" font-size="12" fill="#912018" font-weight="400" text-anchor="middle">tokens already spent</text>
+<rect x="280" y="1110" width="430" height="76" rx="10" fill="#ecfdf3" stroke="#067647" stroke-width="1.5"/>
+<circle cx="308" cy="1148.0" r="14" fill="#067647"/>
+<text x="308" y="1153.0" font-size="13" fill="#fff" font-weight="700" text-anchor="middle">10</text>
+<text x="334" y="1135.0" font-size="15.5" fill="#101828" font-weight="600" text-anchor="start">Grade, place and publish</text>
+<text x="334" y="1154.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">A to D rating; category and subcategory</text>
+<text x="334" y="1171.0" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">chosen from the article content</text>
+<path d="M710 1148.0 L760 1148.0" stroke="#b54708" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="760" y="1113.0" width="410" height="70" rx="10" fill="#ffffff" stroke="#b54708" stroke-width="1.4" stroke-dasharray="6 4"/>
+<rect x="772" y="1125.0" width="58" height="24" rx="12" fill="#fffaeb" stroke="#b54708" stroke-width="1"/>
+<text x="801" y="1142.0" font-size="12" fill="#7a2e0e" font-weight="700" text-anchor="middle">E</text>
+<text x="842" y="1141.0" font-size="13.5" fill="#101828" font-weight="600" text-anchor="start">Choose the category</text>
+<text x="1156" y="1141.0" font-size="14" fill="#7a2e0e" font-weight="700" text-anchor="end">~400</text>
+<text x="842" y="1165.0" font-size="12" fill="#667085" font-weight="400" text-anchor="start">only when keywords are not clear</text>
+<path d="M495.0 216 L495.0 246" stroke="#98a2b3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M495.0 322 L495.0 352" stroke="#98a2b3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M495.0 428 L495.0 458" stroke="#98a2b3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M495.0 534 L495.0 564" stroke="#98a2b3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M495.0 640 L495.0 670" stroke="#98a2b3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M495.0 746 L495.0 776" stroke="#98a2b3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M495.0 868 L495.0 898" stroke="#98a2b3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M495.0 974 L495.0 1004" stroke="#98a2b3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M495.0 1080 L495.0 1110" stroke="#98a2b3" stroke-width="2" fill="none" marker-end="url(#a)"/>
+<path d="M280 1148.0 L12 1148.0 L12 178.0 L280 178.0" stroke="#1d4ed8" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="40" y="170.0" font-size="12" fill="#1d4ed8" font-weight="600" text-anchor="start">repeat</text>
+<rect x="30" y="1222" width="1140" height="262" rx="12" fill="#ffffff" stroke="#d0d5dd" stroke-width="1.5"/>
+<text x="54" y="1256" font-size="17" fill="#101828" font-weight="700" text-anchor="start">Tokens per published news (estimate)</text>
+<text x="54" y="1288" font-size="13.5" fill="#667085" font-weight="600" text-anchor="start">Case</text>
+<text x="520" y="1288" font-size="13.5" fill="#667085" font-weight="600" text-anchor="start">Calls used</text>
+<text x="1146" y="1288" font-size="13.5" fill="#667085" font-weight="600" text-anchor="end">Tokens</text>
+<path d="M54 1297 L1146 1297" stroke="#eaecf0" stroke-width="1"/>
+<text x="54" y="1318" font-size="13.5" fill="#101828" font-weight="400" text-anchor="start">Minimum needed</text>
+<text x="520" y="1318" font-size="13.5" fill="#101828" font-weight="400" text-anchor="start">1 + 2</text>
+<text x="1146" y="1318" font-size="13.5" fill="#101828" font-weight="700" text-anchor="end">about 3,300</text>
+<path d="M54 1327 L1146 1327" stroke="#eaecf0" stroke-width="1"/>
+<text x="54" y="1348" font-size="13.5" fill="#101828" font-weight="400" text-anchor="start">Typical stock news</text>
+<text x="520" y="1348" font-size="13.5" fill="#101828" font-weight="400" text-anchor="start">1 + 2 + D</text>
+<text x="1146" y="1348" font-size="13.5" fill="#101828" font-weight="700" text-anchor="end">about 4,200</text>
+<path d="M54 1357 L1146 1357" stroke="#eaecf0" stroke-width="1"/>
+<text x="54" y="1378" font-size="13.5" fill="#101828" font-weight="400" text-anchor="start">Worst case: second rewrite and all checks</text>
+<text x="520" y="1378" font-size="13.5" fill="#101828" font-weight="400" text-anchor="start">1 twice + 2 + A to E + fixes</text>
+<text x="1146" y="1378" font-size="13.5" fill="#101828" font-weight="700" text-anchor="end">up to about 11,000</text>
+<path d="M54 1387 L1146 1387" stroke="#eaecf0" stroke-width="1"/>
+<text x="54" y="1420" font-size="13.5" fill="#101828" font-weight="600" text-anchor="start">Example: 50 published news a day is about 200,000 tokens a day, plus tokens for news skipped on a low score.</text>
+<text x="54" y="1444" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">A draft that keeps failing the quality checks is tried up to 3 times, which uses more. The image costs nothing unless you pick OpenAI / Gemini images.</text>
+<text x="54" y="1466" font-size="12.5" fill="#667085" font-weight="400" text-anchor="start">Calibrated on real Gemini rewrites (1,982 to 2,781 tokens). A, B and E are sized from their prompts only. Your provider&#x27;s usage page shows exact figures.</text></svg>

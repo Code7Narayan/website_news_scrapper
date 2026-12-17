@@ -1,0 +1,38 @@
+FROM python:3.11-slim-bookworm
+
+# Chromium for Playwright lives outside the user's home directory
+ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+
+# Set working directory
+WORKDIR /app
+
+# Install Node.js 22 LTS for the self-hosted WhatsApp Channel service
+RUN apt-get update -y && apt-get install -y --no-install-recommends curl ca-certificates gnupg \
+    && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+    && apt-get install -y --no-install-recommends nodejs \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy Python requirements and install
+COPY backend/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+RUN python -m playwright install --with-deps chromium
+
+# Copy and install WhatsApp Node.js service
+COPY whatsapp-service/package*.json /app/whatsapp-service/
+COPY whatsapp-service/patch-wwebjs.js /app/whatsapp-service/
+RUN cd /app/whatsapp-service && npm install --omit=dev
+COPY whatsapp-service/ /app/whatsapp-service/
+
+# Copy application files
+COPY backend/ /app/backend/
+COPY frontend/ /app/frontend/
+COPY deployment/ /app/deployment/
+
+WORKDIR /app/backend
+
+# Default Hugging Face Space / container port
+ENV PORT=7860
+EXPOSE 7860
+
+# Run the FastAPI application using run.py
+CMD ["python", "run.py"]

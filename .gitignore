@@ -1,0 +1,72 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+whatsapp-service/.env
+whatsapp-service/.env.*
+!whatsapp-service/.env.example
+*.pem
+*.key
+*.crt
+
+# Python virtual environments & caches
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node.js & vendor dependencies
+node_modules/
+whatsapp-service/node_modules/
+vendor/
+
+# WhatsApp Web session credentials & cache (must stay private)
+.wwebjs_auth/
+.wwebjs_cache/
+whatsapp-service/.wwebjs_auth/
+whatsapp-service/.wwebjs_cache/
+
+# Application logs
+*.log
+logs/
+backend/app/logs/
+
+# Temporary, OS, and backup files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+backups/
+*.bak
+*.backup
+*.orig
+
+# Deployment archives
+*.zip
+*.tar.gz
+
+# IDE & local agent configuration
+.vscode/
+.idea/
+.claude/
+*.sublime-project
+*.sublime-workspace
+
+# Generated & runtime storage data
+backend/app/storage/pdfs/
+backend/app/storage/generated_images/
+*.pdf
+*.sqlite
+*.db

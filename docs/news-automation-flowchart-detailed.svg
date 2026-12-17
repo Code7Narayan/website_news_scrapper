@@ -1,0 +1,248 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 2494" width="1340" height="2494" font-family="Segoe UI, Arial, Helvetica, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#667085"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1d4ed8"/></marker></defs>
+<rect width="1340" height="2494" fill="#f5f6f8"/>
+<text x="70" y="48" font-size="26" font-weight="700" fill="#101828">NewsFlow: how the project works</text>
+<text x="70" y="74" font-size="14" fill="#667085">From a news website to a published, rated article on your website. It runs by itself; nothing needs to be approved unless you choose manual approval.</text>
+<rect x="70" y="90" width="26" height="14" rx="7" fill="#1d4ed8"/>
+<text x="104" y="102" font-size="12.5" fill="#475467">start / end</text>
+<rect x="207" y="90" width="26" height="14" rx="4" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.3"/>
+<text x="241" y="102" font-size="12.5" fill="#475467">step</text>
+<path d="M308 88 L321 97 L308 106 L295 97 Z" fill="#fffaeb" stroke="#b54708" stroke-width="1.3"/>
+<text x="329" y="102" font-size="12.5" fill="#475467">check</text>
+<rect x="390" y="90" width="26" height="14" rx="4" fill="#fef3f2" stroke="#b42318" stroke-width="1.3"/>
+<text x="424" y="102" font-size="12.5" fill="#475467">skipped and logged</text>
+<rect x="576" y="90" width="26" height="14" rx="4" fill="#fffaeb" stroke="#b54708" stroke-width="1.3"/>
+<text x="610" y="102" font-size="12.5" fill="#475467">paused, not lost</text>
+<rect x="410" y="120" width="420" height="58" rx="29.0" fill="#1d4ed8" stroke="#1d4ed8"/>
+<text x="620.0" y="136" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">START: scheduler wakes up</text>
+<text x="620.0" y="153" text-anchor="middle" font-size="13" font-weight="400" fill="#fff">every 15 minutes, 24/7 (or you press Run</text>
+<text x="620.0" y="170" text-anchor="middle" font-size="13" font-weight="400" fill="#fff">now)</text>
+<text x="352" y="137" text-anchor="end" font-size="12" fill="#667085">Start / Stop scheduler and Run now are at</text>
+<text x="352" y="153" text-anchor="end" font-size="12" fill="#667085">the top of the dashboard. A progress bar</text>
+<text x="352" y="169" text-anchor="end" font-size="12" fill="#667085">shows the run.</text>
+<path d="M620 178 L620 206" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="206" width="420" height="62" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="620.0" y="224" text-anchor="middle" font-size="13" font-weight="600" fill="#1e3a8a">Take the single-run lock</text>
+<text x="620.0" y="241" text-anchor="middle" font-size="13" font-weight="400" fill="#1e3a8a">recover interrupted work · expire old</text>
+<text x="620.0" y="258" text-anchor="middle" font-size="13" font-weight="400" fill="#1e3a8a">waiting items</text>
+<text x="352" y="225" text-anchor="end" font-size="12" fill="#667085">Only one run at a time, even after a</text>
+<text x="352" y="241" text-anchor="end" font-size="12" fill="#667085">restart. Anything cut off mid-way is</text>
+<text x="352" y="257" text-anchor="end" font-size="12" fill="#667085">picked up again.</text>
+<path d="M620 268 L620 296" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="296" width="420" height="66" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="620.0" y="316" text-anchor="middle" font-size="13" font-weight="600" fill="#1e3a8a">Poll every website that is switched on</text>
+<text x="620.0" y="333" text-anchor="middle" font-size="13" font-weight="400" fill="#1e3a8a">RSS feed or page; JavaScript pages use a</text>
+<text x="620.0" y="350" text-anchor="middle" font-size="13" font-weight="400" fill="#1e3a8a">headless browser</text>
+<text x="352" y="317" text-anchor="end" font-size="12" fill="#667085">Websites page: add one URL, or many from a</text>
+<text x="352" y="333" text-anchor="end" font-size="12" fill="#667085">document. Respects robots.txt, waits 2 s</text>
+<text x="352" y="349" text-anchor="end" font-size="12" fill="#667085">between requests.</text>
+<path d="M620 362 L620 390" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="390" width="420" height="62" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="620.0" y="408" text-anchor="middle" font-size="13" font-weight="600" fill="#1e3a8a">Find new article links</text>
+<text x="620.0" y="425" text-anchor="middle" font-size="13" font-weight="400" fill="#1e3a8a">newest first · last 24 hours · not seen</text>
+<text x="620.0" y="442" text-anchor="middle" font-size="13" font-weight="400" fill="#1e3a8a">before</text>
+<text x="352" y="417" text-anchor="end" font-size="12" fill="#667085">At most 15 links checked and 3 new</text>
+<text x="352" y="433" text-anchor="end" font-size="12" fill="#667085">articles per website per run.</text>
+<path d="M620 452 L620 480" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620.0 480 L830 522.0 L620.0 564 L410 522.0 Z" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.6"/>
+<text x="620.0" y="518" text-anchor="middle" font-size="13" font-weight="600" fill="#1e3a8a">Breaking / top news, live</text>
+<text x="620.0" y="534" text-anchor="middle" font-size="13" font-weight="400" fill="#1e3a8a">blog, tips?</text>
+<text x="352" y="518" text-anchor="end" font-size="12" fill="#667085">Editable list in Settings → Only important</text>
+<text x="352" y="534" text-anchor="end" font-size="12" fill="#667085">news.</text>
+<path d="M830 522.0 L910 522.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="842" y="515.0" text-anchor="start" font-size="12" font-weight="600" fill="#b42318">Yes</text>
+<rect x="910" y="499.0" width="290" height="46" rx="9" fill="#fef3f2" stroke="#b42318" stroke-width="1.4"/>
+<text x="1055.0" y="526" text-anchor="middle" font-size="12.5" font-weight="600" fill="#912018">Skipped: filtered headline</text>
+<path d="M1200 522.0 L1256 522.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620 564 L620 592" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="628" y="584" text-anchor="start" font-size="12" font-weight="600" fill="#067647">No</text>
+<rect x="410" y="592" width="420" height="62" rx="10" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="620.0" y="618" text-anchor="middle" font-size="13" font-weight="600" fill="#1e3a8a">Extract the article</text>
+<text x="620.0" y="636" text-anchor="middle" font-size="13" font-weight="400" fill="#1e3a8a">title · summary · full text · image · date</text>
+<text x="352" y="619" text-anchor="end" font-size="12" fill="#667085">Publisher adverts after the story are</text>
+<text x="352" y="635" text-anchor="end" font-size="12" fill="#667085">removed.</text>
+<path d="M620 654 L620 682" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620.0 682 L830 724.0 L620.0 766 L410 724.0 Z" fill="#fffaeb" stroke="#b54708" stroke-width="1.6"/>
+<text x="620.0" y="720" text-anchor="middle" font-size="13" font-weight="600" fill="#7a2e0e">Paywalled or access</text>
+<text x="620.0" y="736" text-anchor="middle" font-size="13" font-weight="400" fill="#7a2e0e">refused?</text>
+<text x="352" y="720" text-anchor="end" font-size="12" fill="#667085">Free / partial / paywalled / blocked.</text>
+<text x="352" y="736" text-anchor="end" font-size="12" fill="#667085">Nothing is done to get around a paywall.</text>
+<path d="M830 724.0 L910 724.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="842" y="717.0" text-anchor="start" font-size="12" font-weight="600" fill="#b42318">Yes</text>
+<rect x="910" y="701.0" width="290" height="46" rx="9" fill="#fef3f2" stroke="#b42318" stroke-width="1.4"/>
+<text x="1055.0" y="720" text-anchor="middle" font-size="12.5" font-weight="600" fill="#912018">Skipped: paywalled (headline + link</text>
+<text x="1055.0" y="736" text-anchor="middle" font-size="12.5" font-weight="400" fill="#912018">only)</text>
+<path d="M1200 724.0 L1256 724.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620 766 L620 794" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="628" y="786" text-anchor="start" font-size="12" font-weight="600" fill="#067647">No</text>
+<path d="M620.0 794 L830 836.0 L620.0 878 L410 836.0 Z" fill="#fffaeb" stroke="#b54708" stroke-width="1.6"/>
+<text x="620.0" y="832" text-anchor="middle" font-size="13" font-weight="600" fill="#7a2e0e">Same story already</text>
+<text x="620.0" y="848" text-anchor="middle" font-size="13" font-weight="400" fill="#7a2e0e">collected?</text>
+<text x="352" y="832" text-anchor="end" font-size="12" fill="#667085">Compares headline, summary and text with</text>
+<text x="352" y="848" text-anchor="end" font-size="12" fill="#667085">everything collected before.</text>
+<path d="M830 836.0 L910 836.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="842" y="829.0" text-anchor="start" font-size="12" font-weight="600" fill="#b42318">Yes</text>
+<rect x="910" y="813.0" width="290" height="46" rx="9" fill="#fef3f2" stroke="#b42318" stroke-width="1.4"/>
+<text x="1055.0" y="840" text-anchor="middle" font-size="12.5" font-weight="600" fill="#912018">Skipped: duplicate</text>
+<path d="M1200 836.0 L1256 836.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620 878 L620 906" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="628" y="898" text-anchor="start" font-size="12" font-weight="600" fill="#067647">No</text>
+<path d="M620.0 906 L830 948.0 L620.0 990 L410 948.0 Z" fill="#fffaeb" stroke="#b54708" stroke-width="1.6"/>
+<text x="620.0" y="944" text-anchor="middle" font-size="13" font-weight="600" fill="#7a2e0e">Too short or not real</text>
+<text x="620.0" y="960" text-anchor="middle" font-size="13" font-weight="400" fill="#7a2e0e">article text?</text>
+<text x="352" y="944" text-anchor="end" font-size="12" fill="#667085">Needs about 1,500 characters of readable</text>
+<text x="352" y="960" text-anchor="end" font-size="12" fill="#667085">text so the AI never has to pad.</text>
+<path d="M830 948.0 L910 948.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="842" y="941.0" text-anchor="start" font-size="12" font-weight="600" fill="#b42318">Yes</text>
+<rect x="910" y="925.0" width="290" height="46" rx="9" fill="#fef3f2" stroke="#b42318" stroke-width="1.4"/>
+<text x="1055.0" y="952" text-anchor="middle" font-size="12.5" font-weight="600" fill="#912018">Skipped: unusable content</text>
+<path d="M1200 948.0 L1256 948.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620 990 L620 1018" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="628" y="1010" text-anchor="start" font-size="12" font-weight="600" fill="#067647">No</text>
+<rect x="410" y="1018" width="420" height="66" rx="10" fill="#fffaeb" stroke="#b54708" stroke-width="1.5"/>
+<text x="620.0" y="1038" text-anchor="middle" font-size="13" font-weight="600" fill="#7a2e0e">Fetch your website&#x27;s sitemap (last 48 h)</text>
+<text x="620.0" y="1055" text-anchor="middle" font-size="13" font-weight="400" fill="#7a2e0e">and read your news table; compare title and</text>
+<text x="620.0" y="1072" text-anchor="middle" font-size="13" font-weight="400" fill="#7a2e0e">summary</text>
+<text x="352" y="1039" text-anchor="end" font-size="12" fill="#667085">The sitemap lists what is really on your</text>
+<text x="352" y="1055" text-anchor="end" font-size="12" fill="#667085">site, so a story is not posted twice.</text>
+<text x="352" y="1071" text-anchor="end" font-size="12" fill="#667085">Added in Settings.</text>
+<path d="M620 1084 L620 1112" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620.0 1112 L830 1154.0 L620.0 1196 L410 1154.0 Z" fill="#fffaeb" stroke="#b54708" stroke-width="1.6"/>
+<text x="620.0" y="1150" text-anchor="middle" font-size="13" font-weight="600" fill="#7a2e0e">Similar news already on</text>
+<text x="620.0" y="1166" text-anchor="middle" font-size="13" font-weight="400" fill="#7a2e0e">your website?</text>
+<path d="M830 1154.0 L910 1154.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="842" y="1147.0" text-anchor="start" font-size="12" font-weight="600" fill="#b42318">Yes</text>
+<rect x="910" y="1131.0" width="290" height="46" rx="9" fill="#fef3f2" stroke="#b42318" stroke-width="1.4"/>
+<text x="1055.0" y="1158" text-anchor="middle" font-size="12.5" font-weight="600" fill="#912018">Skipped: already uploaded</text>
+<path d="M1200 1154.0 L1256 1154.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620 1196 L620 1224" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="628" y="1216" text-anchor="start" font-size="12" font-weight="600" fill="#067647">No</text>
+<path d="M620.0 1224 L830 1266.0 L620.0 1308 L410 1266.0 Z" fill="#ecfeff" stroke="#0e7490" stroke-width="1.6"/>
+<text x="620.0" y="1270" text-anchor="middle" font-size="13" font-weight="600" fill="#155e75">Approved?</text>
+<text x="352" y="1254" text-anchor="end" font-size="12" fill="#667085">Automatic by default. Choose manual in</text>
+<text x="352" y="1270" text-anchor="end" font-size="12" fill="#667085">Settings to approve each story under</text>
+<text x="352" y="1286" text-anchor="end" font-size="12" fill="#667085">Approvals.</text>
+<path d="M830 1266.0 L910 1266.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="842" y="1259.0" text-anchor="start" font-size="12" font-weight="600" fill="#b42318">No</text>
+<rect x="910" y="1243.0" width="290" height="46" rx="9" fill="#fef3f2" stroke="#b42318" stroke-width="1.4"/>
+<text x="1055.0" y="1270" text-anchor="middle" font-size="12.5" font-weight="600" fill="#912018">Skipped: rejected or expired (48 h)</text>
+<path d="M1200 1266.0 L1256 1266.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620 1308 L620 1336" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="628" y="1328" text-anchor="start" font-size="12" font-weight="600" fill="#067647">Yes</text>
+<path d="M620.0 1336 L830 1378.0 L620.0 1420 L410 1378.0 Z" fill="#f4f3ff" stroke="#5925dc" stroke-width="1.6"/>
+<text x="620.0" y="1382" text-anchor="middle" font-size="13" font-weight="600" fill="#3e1c96">AI account working?</text>
+<text x="352" y="1374" text-anchor="end" font-size="12" fill="#667085">Key valid, quota left, model name</text>
+<text x="352" y="1390" text-anchor="end" font-size="12" fill="#667085">accepted.</text>
+<path d="M830 1378 L910 1378" stroke="#b54708" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="842" y="1371" text-anchor="start" font-size="12" font-weight="600" fill="#b54708">No</text>
+<rect x="910" y="1342" width="290" height="72" rx="9" fill="#fffaeb" stroke="#b54708" stroke-width="1.4"/>
+<text x="1055.0" y="1366" text-anchor="middle" font-size="12.5" font-weight="400" fill="#7a2e0e">Hold in the queue and stop writing.</text>
+<text x="1055.0" y="1382" text-anchor="middle" font-size="12.5" font-weight="400" fill="#7a2e0e">A dialog shows the exact error;</text>
+<text x="1055.0" y="1398" text-anchor="middle" font-size="12.5" font-weight="400" fill="#7a2e0e">it continues after you fix it.</text>
+<path d="M620 1420 L620 1448" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="628" y="1440" text-anchor="start" font-size="12" font-weight="600" fill="#067647">Yes</text>
+<rect x="410" y="1448" width="420" height="62" rx="10" fill="#f4f3ff" stroke="#5925dc" stroke-width="1.5"/>
+<text x="620.0" y="1466" text-anchor="middle" font-size="13" font-weight="600" fill="#3e1c96">Match stocks and sector</text>
+<text x="620.0" y="1483" text-anchor="middle" font-size="13" font-weight="400" fill="#3e1c96">from your stocks list (AI confirms when</text>
+<text x="620.0" y="1500" text-anchor="middle" font-size="13" font-weight="400" fill="#3e1c96">unsure)</text>
+<text x="352" y="1475" text-anchor="end" font-size="12" fill="#667085">Primary stock plus related stocks; you can</text>
+<text x="352" y="1491" text-anchor="end" font-size="12" fill="#667085">change them on a news item.</text>
+<path d="M620 1510 L620 1524" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="1524" width="490" height="8" rx="4" fill="#5925dc"/>
+<path d="M530 1532 L530 1558" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M790 1532 L790 1558" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="1558" width="240" height="118" rx="10" fill="#f4f3ff" stroke="#5925dc" stroke-width="1.5"/>
+<text x="530" y="1598" text-anchor="middle" font-size="13" font-weight="600" fill="#3e1c96">Rewrite as an original</text>
+<text x="530" y="1614" text-anchor="middle" font-size="13" font-weight="400" fill="#3e1c96">article, no copied wording</text>
+<text x="530" y="1636" text-anchor="middle" font-size="11.5" font-weight="400" fill="#667085">AI checks: at most 12% copied,</text>
+<text x="530" y="1650" text-anchor="middle" font-size="11.5" font-weight="400" fill="#667085">no figure not in the source</text>
+<text x="530" y="1664" text-anchor="middle" font-size="11.5" font-weight="400" fill="#667085">(one corrective retry)</text>
+<path d="M530 1676 L530 1700" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="1700" width="240" height="62" rx="10" fill="#f4f3ff" stroke="#5925dc" stroke-width="1.5"/>
+<text x="530" y="1726" text-anchor="middle" font-size="13" font-weight="600" fill="#3e1c96">Score the news 0 to 100</text>
+<text x="530" y="1744" text-anchor="middle" font-size="13" font-weight="400" fill="#3e1c96">for market importance</text>
+<rect x="690" y="1558" width="210" height="118" rx="10" fill="#ecfdf3" stroke="#067647" stroke-width="1.5"/>
+<text x="795" y="1598" text-anchor="middle" font-size="13" font-weight="600" fill="#05603a">Create an original,</text>
+<text x="795" y="1614" text-anchor="middle" font-size="13" font-weight="400" fill="#05603a">copyright-free image</text>
+<text x="795" y="1645" text-anchor="middle" font-size="11.5" font-weight="400" fill="#667085">drawn locally, or with</text>
+<text x="795" y="1659" text-anchor="middle" font-size="11.5" font-weight="400" fill="#667085">your OpenAI / Gemini key</text>
+<text x="352" y="1613" text-anchor="end" font-size="12" fill="#667085">Both branches run at the same time.</text>
+<text x="352" y="1629" text-anchor="end" font-size="12" fill="#667085">Publisher photos are never re-used.</text>
+<path d="M530 1762 L530 1784" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M795 1676 L795 1784" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="1784" width="490" height="8" rx="4" fill="#5925dc"/>
+<text x="912" y="1792" text-anchor="start" font-size="12" font-weight="600" fill="#5925dc">both completed</text>
+<path d="M620 1792 L620 1820" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620.0 1820 L830 1862.0 L620.0 1904 L410 1862.0 Z" fill="#f4f3ff" stroke="#5925dc" stroke-width="1.6"/>
+<text x="620.0" y="1866" text-anchor="middle" font-size="13" font-weight="600" fill="#3e1c96">Score at least 60?</text>
+<text x="352" y="1858" text-anchor="end" font-size="12" fill="#667085">Minimum is a setting. Scoring is what</text>
+<text x="352" y="1874" text-anchor="end" font-size="12" fill="#667085">keeps unimportant news out.</text>
+<path d="M830 1862.0 L910 1862.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="842" y="1855.0" text-anchor="start" font-size="12" font-weight="600" fill="#b42318">No</text>
+<rect x="910" y="1839.0" width="290" height="46" rx="9" fill="#fef3f2" stroke="#b42318" stroke-width="1.4"/>
+<text x="1055.0" y="1866" text-anchor="middle" font-size="12.5" font-weight="600" fill="#912018">Skipped: low score</text>
+<path d="M1200 1862.0 L1256 1862.0" stroke="#b42318" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<path d="M620 1904 L620 1932" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<text x="628" y="1924" text-anchor="start" font-size="12" font-weight="600" fill="#067647">Yes</text>
+<rect x="410" y="1932" width="420" height="62" rx="10" fill="#f4f3ff" stroke="#5925dc" stroke-width="1.5"/>
+<text x="620.0" y="1958" text-anchor="middle" font-size="13" font-weight="600" fill="#3e1c96">Convert the score to a grade A to D</text>
+<text x="620.0" y="1976" text-anchor="middle" font-size="13" font-weight="400" fill="#3e1c96">A 90+ · B 80+ · C 70+ · D 60+</text>
+<text x="352" y="1959" text-anchor="end" font-size="12" fill="#667085">The grade is calculated from the score,</text>
+<text x="352" y="1975" text-anchor="end" font-size="12" fill="#667085">never chosen by the AI.</text>
+<path d="M620 1994 L620 2022" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="2022" width="420" height="62" rx="10" fill="#ecfdf3" stroke="#067647" stroke-width="1.5"/>
+<text x="620.0" y="2048" text-anchor="middle" font-size="13" font-weight="600" fill="#05603a">Choose the website category</text>
+<text x="620.0" y="2066" text-anchor="middle" font-size="13" font-weight="400" fill="#05603a">from the group the website was listed under</text>
+<text x="352" y="2049" text-anchor="end" font-size="12" fill="#667085">Websites → Website categories maps each</text>
+<text x="352" y="2065" text-anchor="end" font-size="12" fill="#667085">group to one of your categories.</text>
+<path d="M620 2084 L620 2112" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="2112" width="420" height="66" rx="10" fill="#ecfdf3" stroke="#067647" stroke-width="1.5"/>
+<text x="620.0" y="2132" text-anchor="middle" font-size="13" font-weight="600" fill="#05603a">Upload to your website as a draft</text>
+<text x="620.0" y="2149" text-anchor="middle" font-size="13" font-weight="400" fill="#05603a">article · image · A-D rating · stocks ·</text>
+<text x="620.0" y="2166" text-anchor="middle" font-size="13" font-weight="400" fill="#05603a">sector</text>
+<text x="352" y="2141" text-anchor="end" font-size="12" fill="#667085">Written to the existing news table. No</text>
+<text x="352" y="2157" text-anchor="end" font-size="12" fill="#667085">database changes.</text>
+<path d="M620 2178 L620 2206" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="2206" width="420" height="62" rx="10" fill="#ecfdf3" stroke="#067647" stroke-width="1.5"/>
+<text x="620.0" y="2232" text-anchor="middle" font-size="13" font-weight="600" fill="#05603a">Update history and sitemap tracking</text>
+<text x="620.0" y="2250" text-anchor="middle" font-size="13" font-weight="400" fill="#05603a">so the same story is never written twice</text>
+<path d="M620 2268 L620 2296" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="2296" width="420" height="62" rx="10" fill="#ecfdf3" stroke="#067647" stroke-width="1.5"/>
+<text x="620.0" y="2322" text-anchor="middle" font-size="13" font-weight="600" fill="#05603a">Publish on the website</text>
+<text x="620.0" y="2340" text-anchor="middle" font-size="13" font-weight="400" fill="#05603a">status &#x27;published&#x27; (or leave as &#x27;draft&#x27;)</text>
+<text x="352" y="2323" text-anchor="end" font-size="12" fill="#667085">Set in Settings → Publishing. Drafts can</text>
+<text x="352" y="2339" text-anchor="end" font-size="12" fill="#667085">be published from the news item.</text>
+<path d="M620 2358 L620 2386" stroke="#667085" stroke-width="1.8" fill="none" marker-end="url(#a)"/>
+<rect x="410" y="2386" width="420" height="58" rx="29.0" fill="#1d4ed8" stroke="#1d4ed8"/>
+<text x="620.0" y="2410" text-anchor="middle" font-size="13" font-weight="600" fill="#fff">END OF RUN: wait for the next cycle</text>
+<text x="620.0" y="2428" text-anchor="middle" font-size="13" font-weight="400" fill="#fff">then go back to START</text>
+<path d="M410 2415 L392 2415 L392 149 L410 149" stroke="#1d4ed8" stroke-width="1.8" fill="none" stroke-dasharray="6 4" marker-end="url(#b)"/>
+<text x="374" y="1267.5" text-anchor="middle" font-size="12" font-weight="600" fill="#1d4ed8" transform="rotate(-90 374 1267.5)">repeats forever</text>
+<rect x="1256" y="492.0" width="44" height="1400.0" rx="10" fill="#fef3f2" stroke="#b42318" stroke-width="1.5"/>
+<text x="1278" y="1192.0" text-anchor="middle" font-size="14" font-weight="700" fill="#912018" transform="rotate(-90 1278 1192.0)">SKIP / CANCEL AND LOG (shown in News and History)</text>
+<rect x="890" y="1982" width="400" height="268" rx="12" fill="#fff" stroke="#d0d5dd" stroke-width="1.4"/>
+<text x="908" y="2010" font-size="14" font-weight="700" fill="#101828">If something goes wrong</text>
+<circle cx="912" cy="2032" r="3.5" fill="#667085"/>
+<text x="924" y="2036" font-size="12.5" font-weight="600" fill="#101828">Website unreachable</text>
+<text x="924" y="2052" font-size="12" fill="#667085">logged; the other websites carry on</text>
+<circle cx="912" cy="2079" r="3.5" fill="#667085"/>
+<text x="924" y="2083" font-size="12.5" font-weight="600" fill="#101828">Temporary AI or network error</text>
+<text x="924" y="2099" font-size="12" fill="#667085">retried after about 5, then 10 minutes; 3 attempts, then</text>
+<text x="924" y="2114" font-size="12" fill="#667085">Failed (press Retry)</text>
+<circle cx="912" cy="2141" r="3.5" fill="#667085"/>
+<text x="924" y="2145" font-size="12.5" font-weight="600" fill="#101828">AI account problem</text>
+<text x="924" y="2161" font-size="12" fill="#667085">writing pauses, news stays queued, exact error shown</text>
+<circle cx="912" cy="2188" r="3.5" fill="#667085"/>
+<text x="924" y="2192" font-size="12.5" font-weight="600" fill="#101828">Server restarts mid-article</text>
+<text x="924" y="2208" font-size="12" fill="#667085">resumes without spending AI tokens twice</text>
+<rect x="14" y="114" width="30" height="546" rx="8" fill="#eff4ff" stroke="#1d4ed8" stroke-width="1.3"/>
+<text x="29" y="387.0" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1.5" fill="#1e3a8a" transform="rotate(-90 29 387.0)">COLLECT</text>
+<rect x="14" y="676" width="30" height="526" rx="8" fill="#fffaeb" stroke="#b54708" stroke-width="1.3"/>
+<text x="29" y="939.0" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1.5" fill="#7a2e0e" transform="rotate(-90 29 939.0)">CHECK</text>
+<rect x="14" y="1218" width="30" height="96" rx="8" fill="#ecfeff" stroke="#0e7490" stroke-width="1.3"/>
+<text x="29" y="1266.0" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1.5" fill="#155e75" transform="rotate(-90 29 1266.0)">APPROVE</text>
+<rect x="14" y="1330" width="30" height="670" rx="8" fill="#f4f3ff" stroke="#5925dc" stroke-width="1.3"/>
+<text x="29" y="1665.0" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1.5" fill="#3e1c96" transform="rotate(-90 29 1665.0)">WRITE</text>
+<rect x="14" y="2016" width="30" height="434" rx="8" fill="#ecfdf3" stroke="#067647" stroke-width="1.3"/>
+<text x="29" y="2233.0" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="1.5" fill="#05603a" transform="rotate(-90 29 2233.0)">PUBLISH</text>
+</svg>

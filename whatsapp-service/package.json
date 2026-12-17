@@ -1,0 +1,16 @@
+{
+  "name": "nse-whatsapp-channel-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Self-hosted WhatsApp Web Channel automation service using whatsapp-web.js",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "postinstall": "node patch-wwebjs.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "qrcode": "^1.5.4",
+    "whatsapp-web.js": "^1.34.8"
+  }
+}

@@ -1,0 +1,73 @@
+"""
+The news the bot may publish: rows of the website's existing `news` table that are published and have the configured
+rating (B by default; the website's rating enum is A/B/C/D). This module only READS `news` and `categories`.
+"""
+
+from typing import Optional
+
+from sqlalchemy import text
+
+from app.database import get_db_session
+from app.distribution import config
+
+_COLUMNS = ("n.id, n.title, n.slug, n.excerpt, n.content, n.thumbnail, n.category_id, c.name AS category_name, "
+            "n.subcategory, n.rating, n.stock_symbol, n.published_at, n.created_at")
+_FROM = "FROM news n LEFT JOIN categories c ON c.id = n.category_id"
+_WHERE = "WHERE n.status = 'published' AND n.rating = :rating"
+
+
+def article_url(slug: str) -> str:
+    return config.get_str("dist_site_url") + config.get_str("dist_article_path").replace("{slug}", slug or "")
+
+
+def image_url(thumbnail: Optional[str]) -> str:
+    """Public address of the news image, or '' (the website's placeholder is left out when that is switched on)."""
+    path = (thumbnail or "").strip()
+    if not path:
+        return ""
+    if config.get_bool("dist_skip_default_image") and "default_news" in path:
+        return ""
+    if path.lower().startswith(("http://", "https://")):
+        return path
+    return f"{config.get_str('dist_site_url')}/{path.lstrip('/')}"
+
+
+def _row(r) -> dict:
+    m = r._mapping
+    when = m["published_at"] or m["created_at"]
+    return {
+        "id": m["id"], "title": (m["title"] or "").strip(), "slug": m["slug"] or "", "summary": (m["excerpt"] or "").strip(),
+        "content": m["content"] or "", "thumbnail": m["thumbnail"] or "", "image_url": image_url(m["thumbnail"]),
+        "url": article_url(m["slug"] or ""), "category_id": m["category_id"], "category": m["category_name"] or "",
+        "subcategory": m["subcategory"] or "", "rating": m["rating"] or "", "symbol": m["stock_symbol"] or "",
+        "published_at": when.isoformat(timespec="seconds") if when else None,     # the website's own clock
+    }
+
+
+def count_eligible() -> int:
+    with get_db_session() as session:
+        return session.execute(text(f"SELECT COUNT(*) {_FROM} {_WHERE}"), {"rating": config.get_str("dist_rating")}).scalar() or 0
+
+
+def eligible(limit: int = 500, offset: int = 0, since_hours: Optional[int] = None, newest_first: bool = True) -> list[dict]:
+    """Published news with the configured rating, newest first (or oldest first), optionally only the last `since_hours`."""
+    params = {"rating": config.get_str("dist_rating"), "limit": limit, "offset": offset}
+    where = _WHERE
+    if since_hours:
+        where += " AND COALESCE(n.published_at, n.created_at) >= (NOW() - INTERVAL :hours HOUR)"     # in the database's own clock
+        params["hours"] = int(since_hours)
+    order = "DESC" if newest_first else "ASC"
+    with get_db_session() as session:
+        rows = session.execute(
+            text(f"SELECT {_COLUMNS} {_FROM} {where} ORDER BY COALESCE(n.published_at, n.created_at) {order}, n.id {order} "
+                 "LIMIT :limit OFFSET :offset"), params).fetchall()
+    return [_row(r) for r in rows]
+
+
+def get(news_id: int, require_eligible: bool = True) -> Optional[dict]:
+    """One news by id. With `require_eligible` it must still be published with the configured rating."""
+    params = {"id": news_id, "rating": config.get_str("dist_rating")}
+    where = f"{_WHERE} AND n.id = :id" if require_eligible else "WHERE n.id = :id"
+    with get_db_session() as session:
+        row = session.execute(text(f"SELECT {_COLUMNS} {_FROM} {where} LIMIT 1"), params).fetchone()
+    return _row(row) if row else None

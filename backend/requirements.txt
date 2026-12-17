@@ -1,0 +1,41 @@
+# News Automation — Python Dependencies
+# Install: pip install -r requirements.txt
+
+# Web Framework
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+
+# Database
+sqlalchemy==2.0.30
+pymysql==1.1.0
+cryptography==42.0.7
+
+# HTTP / collection
+beautifulsoup4==4.12.3
+lxml==5.2.1
+httpx==0.27.0
+# JavaScript-rendered news pages (also run: python -m playwright install --with-deps chromium)
+playwright==1.47.0
+
+# Images
+Pillow==10.3.0
+
+# AI
+openai==1.30.1
+
+# Scheduling
+APScheduler==3.10.4
+
+# Logging
+loguru==0.7.2
+
+# Config
+python-dotenv==1.0.1
+pydantic==2.7.1
+pydantic-settings==2.2.1
+
+# Auth — NEW for Upgrade 7
+bcrypt==4.1.3
+
+# Utilities
+python-slugify==8.0.4
