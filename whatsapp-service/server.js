@@ -23,9 +23,13 @@ function loadSecret() {
 }
 const SECRET = loadSecret();
 const AUTH_DIR = path.join(__dirname, '.wwebjs_auth');
+const CACHE_DIR = path.join(__dirname, '.wwebjs_cache');
 const CLIENT_ID = 'news-channel-bot';
 const SESSION_DIR = path.join(AUTH_DIR, `session-${CLIENT_ID}`);
 const LOCK_FILES = ['SingletonLock', 'SingletonSocket', 'SingletonCookie', 'lockfile', 'DevToolsActivePort'];
+const DEFAULT_USER_AGENT =
+  process.env.WA_USER_AGENT ||
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const app = express();
 app.use(express.json({ limit: '1mb' }));
@@ -115,14 +119,56 @@ function safeRemoveAuthDir() {
   }
 }
 
+function safeClearWebCache() {
+  if (!fs.existsSync(CACHE_DIR)) return;
+  try {
+    fs.rmSync(CACHE_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 150 });
+  } catch (err) {
+    console.warn('[whatsapp-service] Could not clear web cache:', err.message);
+  }
+}
+
+function resolveExecutablePath() {
+  if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+    return process.env.PUPPETEER_EXECUTABLE_PATH;
+  }
+  if (process.platform === 'linux') {
+    const candidates = [
+      '/usr/bin/chromium',
+      '/usr/bin/chromium-browser',
+      '/usr/bin/google-chrome',
+      '/usr/bin/google-chrome-stable',
+    ];
+    for (const p of candidates) {
+      if (fs.existsSync(p)) return p;
+    }
+    try {
+      const pwDir = process.env.PLAYWRIGHT_BROWSERS_PATH || '/ms-playwright';
+      if (fs.existsSync(pwDir)) {
+        const dirs = fs.readdirSync(pwDir).filter((d) => d.startsWith('chromium-'));
+        for (const d of dirs) {
+          const bin = path.join(pwDir, d, 'chrome-linux', 'chrome');
+          if (fs.existsSync(bin)) return bin;
+        }
+      }
+    } catch (_) {
+      // Fall back to Puppeteer default
+    }
+  }
+  return undefined;
+}
+
 function buildClient() {
-  const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || undefined;
+  const executablePath = resolveExecutablePath();
   const puppeteerTimeout = Number(process.env.WA_PUPPETEER_TIMEOUT_MS || 90000);
   const c = new Client({
     authStrategy: new LocalAuth({
       clientId: CLIENT_ID,
       dataPath: AUTH_DIR,
     }),
+    userAgent: DEFAULT_USER_AGENT,
+    bypassCSP: true,
+    takeoverOnConflict: true,
     authTimeoutMs: Number(process.env.WA_AUTH_TIMEOUT_MS || 90000),
     puppeteer: {
       headless: true,
@@ -135,10 +181,20 @@ function buildClient() {
         '--disable-dev-shm-usage',
         '--disable-gpu',
         '--no-first-run',
+        '--no-default-browser-check',
         '--disable-extensions',
         '--disable-background-networking',
+        '--disable-blink-features=AutomationControlled',
       ],
     },
+  });
+
+  c.on('loading_screen', (percent, message) => {
+    console.log(`[whatsapp-service] Loading WhatsApp Web: ${percent}% ${message || ''}`);
+  });
+
+  c.on('change_state', (waState) => {
+    console.log(`[whatsapp-service] State changed: ${waState}`);
   });
 
   c.on('qr', async (qr) => {
@@ -148,6 +204,7 @@ function buildClient() {
       state.status = 'qr';
       state.connected = false;
       state.lastError = null;
+      console.log('[whatsapp-service] QR code generated and ready for scan.');
     } catch (err) {
       state.status = 'error';
       state.lastError = `Failed to render QR code: ${err.message}`;
@@ -155,6 +212,7 @@ function buildClient() {
   });
 
   c.on('authenticated', () => {
+    console.log('[whatsapp-service] Authenticated.');
     state.status = 'authenticated';
     state.qrDataUrl = null;
     state.qrUpdatedAt = null;
@@ -162,6 +220,7 @@ function buildClient() {
   });
 
   c.on('auth_failure', (msg) => {
+    console.error('[whatsapp-service] Auth failure:', msg);
     state.status = 'error';
     state.connected = false;
     state.qrDataUrl = null;
@@ -169,6 +228,7 @@ function buildClient() {
   });
 
   c.on('ready', () => {
+    console.log('[whatsapp-service] Client ready.');
     state.status = 'ready';
     state.connected = true;
     state.qrDataUrl = null;
@@ -249,15 +309,22 @@ async function startClient() {
   const newClient = buildClient();
   client = newClient;
   initPromise = newClient.initialize().catch(async (err) => {
+    const errMsg = err?.message || String(err || 'Failed to initialize WhatsApp Web client');
+    console.error('[whatsapp-service] initialize() failed:', errMsg);
     try {
       await newClient.destroy();
     } catch (_) {
       // Ignore destroy errors after failed init
     }
     cleanupStaleBrowserLocks();
+    if (errMsg.includes('exceeded') || errMsg.includes('auth timeout')) {
+      safeClearWebCache();
+    }
     state.status = 'error';
     state.connected = false;
-    state.lastError = err?.message || 'Failed to initialize WhatsApp Web client';
+    state.lastError = errMsg.includes('exceeded')
+      ? `${errMsg} — WhatsApp Web timed out loading. Click "Logout & Clear Session" then "Connect / Show QR" to retry with a fresh session.`
+      : errMsg;
     if (client === newClient) client = null;
     initPromise = null;
     throw err;
