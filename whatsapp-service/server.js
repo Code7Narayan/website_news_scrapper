@@ -9,7 +9,19 @@ const { Client, LocalAuth, MessageMedia } = require('whatsapp-web.js');
 
 const PORT = Number(process.env.WA_SERVICE_PORT || 3100);
 const HOST = process.env.WA_SERVICE_HOST || '127.0.0.1';
-const SECRET = process.env.WA_SERVICE_SECRET || '';
+const SECRET_FILE = path.join(__dirname, '.wa_secret');
+function loadSecret() {
+  if (process.env.WA_SERVICE_SECRET) return process.env.WA_SERVICE_SECRET;
+  try {
+    if (fs.existsSync(SECRET_FILE)) {
+      return fs.readFileSync(SECRET_FILE, 'utf8').trim();
+    }
+  } catch (_) {
+    // Ignore unreadable secret file
+  }
+  return '';
+}
+const SECRET = loadSecret();
 const AUTH_DIR = path.join(__dirname, '.wwebjs_auth');
 const CLIENT_ID = 'news-channel-bot';
 const SESSION_DIR = path.join(AUTH_DIR, `session-${CLIENT_ID}`);
@@ -66,7 +78,17 @@ function scheduleReconnect() {
 }
 
 function cleanupStaleBrowserLocks() {
-  if (process.platform !== 'win32') {
+  if (process.platform === 'win32') {
+    try {
+      const psCmd = `Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like '*session-${CLIENT_ID}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }`;
+      execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', psCmd], {
+        stdio: 'ignore',
+        timeout: 5000,
+      });
+    } catch (_) {
+      // No matching orphaned browser process or PowerShell unavailable
+    }
+  } else {
     try {
       execFileSync('pkill', ['-f', SESSION_DIR], { stdio: 'ignore' });
     } catch (_) {
@@ -81,6 +103,15 @@ function cleanupStaleBrowserLocks() {
     } catch (_) {
       // Ignore if lock file cannot be removed
     }
+  }
+}
+
+function safeRemoveAuthDir() {
+  if (!fs.existsSync(AUTH_DIR)) return;
+  try {
+    fs.rmSync(AUTH_DIR, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  } catch (err) {
+    console.warn('[whatsapp-service] Could not fully remove auth dir:', err.message);
   }
 }
 
@@ -154,16 +185,42 @@ function buildClient() {
     }
   });
 
-  c.on('disconnected', (reason) => {
+  let handlingLogout = false;
+  c.on('disconnected', async (reason) => {
+    const wasIntentional = state.intentionalDisconnect;
     state.connected = false;
     state.status = 'disconnected';
+    state.phone = null;
+    state.pushname = null;
     state.qrDataUrl = null;
+    state.qrUpdatedAt = null;
     state.lastError = reason ? `Disconnected: ${reason}` : 'Disconnected';
-    client = null;
-    initPromise = null;
-    if (!state.intentionalDisconnect) {
-      scheduleReconnect();
+    if (client === c) {
+      client = null;
+      initPromise = null;
     }
+
+    try {
+      await c.destroy();
+    } catch (_) {
+      // Ignore destroy errors
+    }
+    cleanupStaleBrowserLocks();
+
+    if (wasIntentional) return;
+
+    if (reason === 'LOGOUT' && !handlingLogout) {
+      handlingLogout = true;
+      safeRemoveAuthDir();
+      state.lastError = 'Previous WhatsApp session expired or logged out. Generating a new QR code...';
+      startClient().catch((err) => {
+        state.status = 'error';
+        state.lastError = err?.message || 'Failed to start fresh QR session';
+      });
+      return;
+    }
+
+    scheduleReconnect();
   });
 
   return c;
@@ -231,8 +288,9 @@ async function stopClient({ logout = false, clearSession = false } = {}) {
     }
   }
 
-  if (clearSession && fs.existsSync(AUTH_DIR)) {
-    fs.rmSync(AUTH_DIR, { recursive: true, force: true });
+  if (clearSession) {
+    cleanupStaleBrowserLocks();
+    safeRemoveAuthDir();
   } else {
     cleanupStaleBrowserLocks();
   }
@@ -468,3 +526,22 @@ async function shutdown() {
 
 process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
+
+process.on('unhandledRejection', (err) => {
+  const msg = err?.message || String(err);
+  console.error('[whatsapp-service] Unhandled rejection:', msg);
+  if (msg.includes('EBUSY') || msg.includes('EPERM')) return;
+  if (!state.connected) {
+    state.status = 'error';
+    state.lastError = msg;
+  }
+});
+
+process.on('uncaughtException', (err) => {
+  const msg = err?.message || String(err);
+  console.error('[whatsapp-service] Uncaught exception:', msg);
+  if (!state.connected) {
+    state.status = 'error';
+    state.lastError = msg;
+  }
+});

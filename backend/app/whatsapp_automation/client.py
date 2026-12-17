@@ -19,10 +19,30 @@ logger = get_logger(__name__)
 
 _SERVICE_DIR = Path(__file__).resolve().parents[3] / "whatsapp-service"
 _LOG_FILE = Path(__file__).resolve().parents[1] / "logs" / "whatsapp_service.log"
+_SECRET_FILE = _SERVICE_DIR / ".wa_secret"
 _PORT = int(os.environ.get("WA_SERVICE_PORT", "3100"))
 _HOST = os.environ.get("WA_SERVICE_HOST", "127.0.0.1")
 _BASE_URL = os.environ.get("WA_SERVICE_URL", f"http://{_HOST}:{_PORT}").rstrip("/")
-_SECRET = os.environ.get("WA_SERVICE_SECRET") or secrets.token_hex(24)
+
+
+def _load_or_create_secret() -> str:
+    env_secret = os.environ.get("WA_SERVICE_SECRET")
+    if env_secret:
+        return env_secret
+    try:
+        if _SECRET_FILE.exists():
+            saved = _SECRET_FILE.read_text(encoding="utf-8").strip()
+            if saved:
+                return saved
+        _SERVICE_DIR.mkdir(parents=True, exist_ok=True)
+        generated = secrets.token_hex(24)
+        _SECRET_FILE.write_text(generated, encoding="utf-8")
+        return generated
+    except Exception:
+        return secrets.token_hex(24)
+
+
+_SECRET = _load_or_create_secret()
 
 _proc_lock = threading.Lock()
 _proc: Optional[subprocess.Popen] = None

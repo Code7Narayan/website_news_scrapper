@@ -322,6 +322,9 @@
     if (wa.last_error) {
       html += `<div class="notice bad" style="margin-bottom:10px">${h(wa.last_error)}</div>`;
     }
+    if (!wa.qr_data_url && (wa.status === 'initializing' || wa.status === 'authenticated')) {
+      html += `<div class="notice soft" style="margin-bottom:10px">${wa.status === 'authenticated' ? 'Authenticated! Loading your WhatsApp session and channels…' : 'Starting WhatsApp Web &amp; generating QR code… please wait a few seconds.'}</div>`;
+    }
     if (wa.qr_data_url) {
       html += `
         <div style="text-align:center;margin:12px 0">
@@ -341,8 +344,18 @@
     el.innerHTML = html;
 
     const btnConn = $('wa-connect');
-    if (btnConn) btnConn.addEventListener('click', async () => { await api('/connect', { method: 'POST' }); refreshOverview(); });
-    $('wa-reconnect').addEventListener('click', async () => { await api('/reconnect', { method: 'POST' }); refreshOverview(); });
+    if (btnConn) btnConn.addEventListener('click', async () => {
+      btnConn.disabled = true;
+      btnConn.textContent = 'Starting…';
+      await api('/connect', { method: 'POST' });
+      await refreshOverview();
+      schedulePoll(2000);
+    });
+    $('wa-reconnect').addEventListener('click', async () => {
+      await api('/reconnect', { method: 'POST' });
+      await refreshOverview();
+      schedulePoll(2000);
+    });
     const btnDisc = $('wa-disconnect');
     if (btnDisc) btnDisc.addEventListener('click', async () => { await api('/disconnect', { method: 'POST', body: { clear_session: false } }); refreshOverview(); });
     $('wa-logout').addEventListener('click', async () => {
@@ -535,6 +548,19 @@
     if (!document.activeElement || !document.activeElement.id.startsWith('wa-cfg-')) {
       renderConfig();
     }
+    const status = (d.whatsapp && d.whatsapp.status) || '';
+    if (document.body.dataset.view === 'whatsapp') {
+      schedulePoll(status === 'initializing' || status === 'authenticated' ? 2000 : 5000);
+    }
+  }
+
+  function schedulePoll(ms) {
+    clearTimeout(S.timer);
+    S.timer = setTimeout(() => {
+      if (document.body.dataset.view === 'whatsapp') {
+        refreshOverview();
+      }
+    }, ms);
   }
 
   function show() {
@@ -542,12 +568,7 @@
     refreshOverview();
     loadLogs();
     loadEligibleForTest();
-    clearInterval(S.timer);
-    S.timer = setInterval(() => {
-      if (document.body.dataset.view === 'whatsapp') {
-        refreshOverview();
-      }
-    }, 5000);
+    schedulePoll(5000);
   }
 
   window.WhatsAppAutomation = { show };
