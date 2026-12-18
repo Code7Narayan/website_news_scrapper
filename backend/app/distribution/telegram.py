@@ -13,6 +13,7 @@ from typing import Optional
 import httpx
 
 from app.distribution import formatter
+from app.utils.media import resolve_image_bytes
 
 API_BASE = "https://api.telegram.org"
 
@@ -37,11 +38,7 @@ class Client:
     def _scrub(self, message: str) -> str:
         return (message or "").replace(self.token, "***")
 
-    def _call(self, method: str, payload: Optional[dict] = None, timeout: int = 30) -> dict:
-        try:
-            response = httpx.post(f"{API_BASE}/bot{self.token}/{method}", json=payload or {}, timeout=timeout)
-        except httpx.HTTPError as exc:
-            raise TelegramError(self._scrub(f"Could not reach Telegram: {type(exc).__name__}"), transient=True)
+    def _handle_response(self, response: httpx.Response) -> dict:
         try:
             body = response.json()
         except ValueError:
@@ -58,6 +55,20 @@ class Client:
             hint = "the channel was not found (check @name or id, and that the bot is a member)"
         message = f"Telegram: {hint or description}" + (f" [{description}]" if hint and description not in hint else "")
         raise TelegramError(message, transient=transient, retry_after=retry_after, code=code)
+
+    def _call(self, method: str, payload: Optional[dict] = None, timeout: int = 30) -> dict:
+        try:
+            response = httpx.post(f"{API_BASE}/bot{self.token}/{method}", json=payload or {}, timeout=timeout)
+        except httpx.HTTPError as exc:
+            raise TelegramError(self._scrub(f"Could not reach Telegram: {type(exc).__name__}"), transient=True)
+        return self._handle_response(response)
+
+    def _call_multipart(self, method: str, data: dict, files: dict, timeout: int = 45) -> dict:
+        try:
+            response = httpx.post(f"{API_BASE}/bot{self.token}/{method}", data=data, files=files, timeout=timeout)
+        except httpx.HTTPError as exc:
+            raise TelegramError(self._scrub(f"Could not reach Telegram: {type(exc).__name__}"), transient=True)
+        return self._handle_response(response)
 
     # ── connection test ───────────────────────────────────────────────
 
@@ -79,11 +90,24 @@ class Client:
     def publish(self, news: dict, send_image: bool = True) -> tuple[str, str]:
         """Post one news. Returns (message id, note); the note says if the picture had to be left out."""
         image = news.get("image_url") if send_image else ""
-        if image:
+        thumbnail = news.get("thumbnail", "") if send_image else ""
+        if image or thumbnail:
+            caption = formatter.telegram(news, True)
+            resolved = resolve_image_bytes(image_url=image or "", thumbnail=thumbnail or "")
             try:
-                result = self._call("sendPhoto", {"chat_id": self.chat_id, "photo": image, "parse_mode": "HTML",
-                                                  "caption": formatter.telegram(news, True)})
-                return str(result["message_id"]), ""
+                if resolved:
+                    img_bytes, filename, mime = resolved
+                    result = self._call_multipart(
+                        "sendPhoto",
+                        data={"chat_id": self.chat_id, "parse_mode": "HTML", "caption": caption},
+                        files={"photo": (filename, img_bytes, mime)},
+                    )
+                    return str(result["message_id"]), ""
+                if image:
+                    result = self._call("sendPhoto", {"chat_id": self.chat_id, "photo": image, "parse_mode": "HTML",
+                                                      "caption": caption})
+                    return str(result["message_id"]), ""
+                note = "the picture could not be loaded locally, so the post went out as text"
             except TelegramError as exc:
                 if exc.transient or exc.code in (401, 403, 404) or "chat not found" in str(exc).lower():
                     raise

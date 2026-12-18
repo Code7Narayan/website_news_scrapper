@@ -32,7 +32,7 @@ const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 const app = express();
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '15mb' }));
 
 // Protect all endpoints (except /health) with internal shared secret when configured.
 app.use((req, res, next) => {
@@ -472,11 +472,20 @@ async function fetchImageMedia(imageUrl) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 20000);
   try {
-    const res = await fetch(String(imageUrl), { signal: controller.signal });
+    const res = await fetch(String(imageUrl), {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': DEFAULT_USER_AGENT,
+        'Accept': 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+      },
+    });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status} fetching image`);
     }
     const contentType = (res.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (contentType.startsWith('text/')) {
+      throw new Error(`Expected image, got ${contentType}`);
+    }
     const mime = contentType.startsWith('image/') ? contentType : 'image/jpeg';
     const buf = Buffer.from(await res.arrayBuffer());
     if (!buf.length) {
@@ -495,7 +504,15 @@ app.post('/publish', async (req, res) => {
     return res.status(503).json({ ok: false, error: 'WhatsApp client is not connected' });
   }
 
-  const { channel_id: channelId, text, image_url: imageUrl, fallback_to_text: fallbackToText = true } = req.body || {};
+  const {
+    channel_id: channelId,
+    text,
+    image_url: imageUrl,
+    image_base64: imageBase64,
+    image_mime: imageMime,
+    image_filename: imageFilename,
+    fallback_to_text: fallbackToText = true,
+  } = req.body || {};
   if (!isChannelId(channelId)) {
     return res.status(400).json({
       ok: false,
@@ -533,12 +550,15 @@ app.post('/publish', async (req, res) => {
     let sentWithImage = false;
     let note = '';
 
-    if (imageUrl) {
+    if (imageBase64 || imageUrl) {
       try {
-        const media = await fetchImageMedia(imageUrl);
+        const media = imageBase64
+          ? new MessageMedia(imageMime || 'image/jpeg', String(imageBase64), imageFilename || 'news-image.jpg')
+          : await fetchImageMedia(imageUrl);
         sent = await sendFn(media, { caption: String(text) });
         sentWithImage = true;
       } catch (imgErr) {
+        console.warn('[whatsapp-service] Image publish failed:', imgErr?.message || String(imgErr));
         if (!fallbackToText) {
           return res.status(502).json({
             ok: false,

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from typing import Optional
 
 from app.utils.logger import get_logger
+from app.utils.media import resolve_image_bytes
 from app.whatsapp_automation import client, config, formatter, selector, store
 
 logger = get_logger(__name__)
@@ -103,9 +104,28 @@ def publish_article(news: dict, channel_id: str, channel_name: str = "") -> dict
         channel_name=channel_name,
     )
     text_body = formatter.format_news_post(news)
-    img_url = news.get("image_url", "") if config.get_bool("wa_send_image") else ""
+    send_img = config.get_bool("wa_send_image")
+    img_url = news.get("image_url", "") if send_img else ""
+    img_thumb = news.get("thumbnail", "") if send_img else ""
+    img_b64 = ""
+    img_mime = ""
+    img_name = ""
+    if send_img and (img_url or img_thumb):
+        resolved = resolve_image_bytes(image_url=img_url, thumbnail=img_thumb)
+        if resolved:
+            import base64
+            raw_bytes, img_name, img_mime = resolved
+            img_b64 = base64.b64encode(raw_bytes).decode("ascii")
     try:
-        result = client.publish(channel_id=channel_id, text=text_body, image_url=img_url, fallback_to_text=True)
+        result = client.publish(
+            channel_id=channel_id,
+            text=text_body,
+            image_url=img_url,
+            fallback_to_text=True,
+            image_base64=img_b64,
+            image_mime=img_mime,
+            image_filename=img_name,
+        )
         if not result.get("ok"):
             raise client.WhatsAppServiceError(result.get("error") or "Publishing did not report success")
         store.mark_published(

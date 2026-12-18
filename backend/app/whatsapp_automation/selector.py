@@ -51,6 +51,7 @@ def _to_dict(row) -> dict:
         "title": (m["title"] or "").strip(),
         "slug": m["slug"] or "",
         "summary": (m["excerpt"] or "").strip(),
+        "thumbnail": (m["thumbnail"] or "").strip(),
         "image_url": image_url(m["thumbnail"]),
         "url": article_url(m["slug"] or ""),
         "category": m["category_name"] or "",

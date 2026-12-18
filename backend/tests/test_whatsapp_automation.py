@@ -80,3 +80,72 @@ class TestWhatsAppRoutesAuth(unittest.TestCase):
             tc = TestClient(app)
             resp = tc.get("/api/v1/whatsapp-automation/overview")
             self.assertEqual(resp.status_code, 401)
+
+
+class TestSharedImageResolution(unittest.TestCase):
+    def test_resolves_local_generated_image_and_normalizes(self):
+        import io
+        from PIL import Image
+        from app.utils.media import resolve_image_bytes, _DEFAULT_GENERATED_DIR
+
+        _DEFAULT_GENERATED_DIR.mkdir(parents=True, exist_ok=True)
+        test_file = _DEFAULT_GENERATED_DIR / "news-999999-test1234.jpg"
+        buf = io.BytesIO()
+        Image.new("RGBA", (100, 80), (20, 80, 160, 255)).save(buf, format="PNG")
+        test_file.write_bytes(buf.getvalue())
+        try:
+            res = resolve_image_bytes(
+                image_url="https://trackmystocks.in/admin/uploads/media/news-999999-test1234.jpg",
+                thumbnail="admin/uploads/media/news-999999-test1234.jpg",
+            )
+            self.assertIsNotNone(res)
+            img_bytes, filename, mime = res
+            self.assertGreater(len(img_bytes), 100)
+            self.assertTrue(filename.endswith((".jpg", ".png")))
+            self.assertIn(mime, ("image/jpeg", "image/png"))
+        finally:
+            test_file.unlink(missing_ok=True)
+
+    def test_telegram_uploads_resolved_image_via_multipart(self):
+        from app.distribution.telegram import Client as TgClient
+
+        tg = TgClient("123:ABC", "@test_chan")
+        news = {
+            "title": "Test Title",
+            "summary": "Test summary",
+            "url": "https://trackmystocks.in/news/test",
+            "image_url": "https://trackmystocks.in/admin/uploads/media/test.jpg",
+            "thumbnail": "admin/uploads/media/test.jpg",
+        }
+        with patch("app.distribution.telegram.resolve_image_bytes", return_value=(b"fakejpg", "test.jpg", "image/jpeg")), \
+             patch.object(tg, "_call_multipart", return_value={"message_id": 42}) as mock_mp:
+            msg_id, note = tg.publish(news, send_image=True)
+            self.assertEqual(msg_id, "42")
+            self.assertEqual(note, "")
+            mock_mp.assert_called_once()
+            self.assertEqual(mock_mp.call_args[0][0], "sendPhoto")
+            self.assertEqual(mock_mp.call_args[1]["files"]["photo"], ("test.jpg", b"fakejpg", "image/jpeg"))
+
+    def test_whatsapp_worker_passes_base64_image(self):
+        from app.whatsapp_automation import worker
+
+        news = {
+            "id": 99999902,
+            "title": "Test WA Image",
+            "summary": "Summary",
+            "url": "https://trackmystocks.in/news/test-wa",
+            "image_url": "https://trackmystocks.in/admin/uploads/media/test.jpg",
+            "thumbnail": "admin/uploads/media/test.jpg",
+        }
+        with patch("app.whatsapp_automation.store.claim_article", return_value=1), \
+             patch("app.whatsapp_automation.store.mark_published"), \
+             patch("app.whatsapp_automation.config.get_bool", return_value=True), \
+             patch("app.whatsapp_automation.worker.resolve_image_bytes", return_value=(b"imgbytes", "test.jpg", "image/jpeg")), \
+             patch("app.whatsapp_automation.client.publish", return_value={"ok": True, "message_id": "m1", "sent_with_image": True}) as mock_pub:
+            res = worker.publish_article(news, "120363000000000001@newsletter", "Test Ch")
+            self.assertTrue(res["ok"])
+            mock_pub.assert_called_once()
+            kwargs = mock_pub.call_args[1]
+            self.assertEqual(kwargs["image_mime"], "image/jpeg")
+            self.assertEqual(kwargs["image_filename"], "test.jpg")
+            self.assertTrue(len(kwargs["image_base64"]) > 0)

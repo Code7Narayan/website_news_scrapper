@@ -179,7 +179,15 @@ def get_channels() -> list[dict]:
     return data.get("channels") or []
 
 
-def publish(channel_id: str, text: str, image_url: str = "", fallback_to_text: bool = True) -> dict:
+def publish(
+    channel_id: str,
+    text: str,
+    image_url: str = "",
+    fallback_to_text: bool = True,
+    image_base64: str = "",
+    image_mime: str = "",
+    image_filename: str = "",
+) -> dict:
     if not channel_id or not channel_id.endswith("@newsletter"):
         raise WhatsAppServiceError("Destination must be a WhatsApp Channel (@newsletter).")
     return _request(
@@ -189,6 +197,9 @@ def publish(channel_id: str, text: str, image_url: str = "", fallback_to_text: b
             "channel_id": channel_id,
             "text": text,
             "image_url": image_url or "",
+            "image_base64": image_base64 or "",
+            "image_mime": image_mime or "",
+            "image_filename": image_filename or "",
             "fallback_to_text": fallback_to_text,
         },
         timeout=60,
