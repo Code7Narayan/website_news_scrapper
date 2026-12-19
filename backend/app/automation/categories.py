@@ -272,7 +272,7 @@ def place_from_source(source_url: str, category_hint: str, title: str = "", summ
             # Support installations whose category table uses a direct category name
             # rather than India + a subcategory.
             aliases = {
-                "market": ("market", "indian market", "stocks & sector", "stocks and sector"),
+                "market": ("market", "indian market", "stocks sector", "stock sector", "stocks and sector"),
                 "economy": ("economy", "economics", "indian economics", "indian economics and policy"),
                 "commodity": ("commodity", "commodities"),
                 "currency": ("currency", "forex"),
