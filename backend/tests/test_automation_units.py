@@ -427,7 +427,7 @@ class WebsiteOnboardingTests(unittest.TestCase):
         def fake_fetch_article(ctx, source, link):
             if link.url == links[-1].url:
                 return article, SimpleNamespace(access="free", reason="")
-            return (SimpleNamespace(url=link.url, title=link.title, summary="", text="short"),
+            return (SimpleNamespace(url=link.url, title=link.title, summary="", text="short", image_url=""),
                     SimpleNamespace(access="paywalled", reason="subscription required"))
         with patch("app.automation.onboard.Fetcher", FakeFetcher):
             with patch("app.automation.onboard.BrowserRenderer", FakeBrowser):
