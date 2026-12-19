@@ -336,9 +336,21 @@ class ConfigAndSourceTests(unittest.TestCase):
                                         kind="html", enabled=False, note="Candidate source. duplicate.")
         suggested = sources.Source(id="suggested", name="Suggested substitute", url="https://suggested.example.com/news",
                                    kind="html", enabled=False, note="Suggested substitute (not in the original list).")
-        with patch("app.automation.sources._read", return_value=json.dumps([existing.to_dict()])):
-            with patch("app.automation.sources.file_defaults", return_value=[candidate, duplicate_url, suggested]):
-                loaded = sources.load()
+        class FakeSettings:
+            def __init__(self):
+                self.values = {}
+
+            def get(self, key):
+                return self.values.get(key, "")
+
+            def set(self, key, value, *args):
+                self.values[key] = value
+                return True
+
+        with patch.object(sources, "settings_service", FakeSettings()):
+            with patch("app.automation.sources._read", return_value=json.dumps([existing.to_dict()])):
+                with patch("app.automation.sources.file_defaults", return_value=[candidate, duplicate_url, suggested]):
+                    loaded = sources.load()
         self.assertEqual([item.id for item in loaded], ["custom", "candidate", "suggested"])
         self.assertTrue(loaded[0].enabled)
         self.assertEqual(loaded[0].interval_minutes, 30)
@@ -414,10 +426,11 @@ class WebsiteOnboardingTests(unittest.TestCase):
         verdicts.append((article, SimpleNamespace(access="free", reason="")))
         with patch("app.automation.onboard.Fetcher", FakeFetcher):
             with patch("app.automation.onboard.BrowserRenderer", FakeBrowser):
-                with patch("app.automation.onboard.workflow.discover", return_value=links):
-                    with patch("app.automation.onboard.workflow.fetch_article", side_effect=verdicts):
-                        with patch("app.automation.onboard.workflow.validate", return_value=None):
-                            result = onboard.check(source)
+                with patch("app.automation.onboard.config.get_str", return_value=""):
+                    with patch("app.automation.onboard.workflow.discover", return_value=links):
+                        with patch("app.automation.onboard.workflow.fetch_article", side_effect=verdicts):
+                            with patch("app.automation.onboard.workflow.validate", return_value=None):
+                                result = onboard.check(source)
 
         self.assertTrue(result["reachable"])
         self.assertTrue(result["usable"])
@@ -508,7 +521,10 @@ class ManyWebsitesTests(unittest.TestCase):
             sources.save(many)
             self.assertGreater(len(stored), 1)
             self.assertTrue(all(len(v) <= 60000 for v in stored.values()))
-            self.assertEqual([s.url for s in sources.load()], [s.url for s in many])
+            loaded = sources.load()
+            self.assertEqual([s.url for s in loaded[:500]], [s.url for s in many])
+            self.assertEqual(len(loaded), 514)
+            self.assertTrue(all(not source.enabled for source in loaded[500:]))
             sources.save(many[:3])
             self.assertEqual(len(sources.load()), 3)
 
