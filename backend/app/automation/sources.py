@@ -22,7 +22,8 @@ logger = get_logger(__name__)
 DEFAULT_FILE = Path(__file__).resolve().parents[1] / "config" / "news_sources.json"
 SETTING = "automation_sources_json"
 HEALTH_SETTING = "automation_source_health_json"
-MAX_SOURCES = 500
+CANDIDATE_MIGRATION_SETTING = "automation_sources_candidates_v1"
+MAX_SOURCES = 600
 _CHUNK = 60000        # scraper_settings.value is a TEXT column
 _CHUNKS = 5
 
@@ -165,7 +166,16 @@ def load() -> list[Source]:
     raw = _read(SETTING)
     if raw:
         try:
-            return _merge_new_candidates(parse_list(json.loads(raw)))
+            stored = parse_list(json.loads(raw))
+            if settings_service.get(CANDIDATE_MIGRATION_SETTING) != "done":
+                merged = _merge_new_candidates(stored)
+                if len(merged) > len(stored):
+                    save(merged)  # Persist once so a later operator deletion remains deleted.
+                if not settings_service.set(CANDIDATE_MIGRATION_SETTING, "done",
+                                            "One-time migration of disabled news-source candidates"):
+                    logger.warning("Could not mark the source-candidate migration complete; it may be retried")
+                return merged
+            return stored
         except ValueError as exc:
             logger.error(f"Stored source list is invalid, using file defaults: {exc}")
     return file_defaults()
