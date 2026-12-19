@@ -2,22 +2,21 @@
 Where a finished article goes on the website.
 
 The website files news by a section (a `categories` row such as India or Global)
-and a `subcategory` text on the `news` row (market, economy, ipo, ...). The valid
-places are read from how the website already files its own news, so nothing new
-is created and no category is guessed. Every article is placed from its own
-content; the website it came from is only a hint.
+and a `subcategory` text on the `news` row (market, economy, ipo, ...). Source
+section URLs/categories take precedence when they map to an existing destination;
+content-based AI/keyword classification remains the fallback for generic sources.
 
-  1. the category the combined AI request already returned (Global, Indian Market,
-     Indian Economics, Indian IPO, Commodity, Currency) is mapped to a real place: `place()`
-  2. without it (older items): keyword evidence in the headline, summary and opening
-  3. when that is not clear enough, the AI chooses from the real list of places
-  4. otherwise the default place (a setting; India > general unless changed)
+  1. the configured source URL/category maps to a real website destination: `place_from_source()`
+  2. otherwise the category the combined AI request returned is mapped: `place()`
+  3. without either, keyword evidence and then AI classification are used
+  4. otherwise the configured default destination is used
 """
 
 import re
 import time
 from dataclasses import dataclass
 from typing import Optional
+from urllib.parse import urlsplit
 
 from sqlalchemy import text
 
@@ -210,6 +209,85 @@ def classify(title: str, summary: str, body: str, hint: str = "", use_ai: bool =
 
 _LABEL_TOPIC = {"indian market": "market", "indian economics": "economy", "indian ipo": "ipo",
                 "commodity": "commodity", "currency": "currency", "global": ""}
+
+_SOURCE_HINT_TOPIC = {
+    "stocks sector": "market", "stock sector": "market", "stock and sector": "market",
+    "indian market": "market", "market": "market",
+    "indian economics": "economy", "indian economics and policy": "economy",
+    "economics": "economy", "economy": "economy", "economy and policy": "economy",
+    "commodity": "commodity", "commodities": "commodity",
+    "currency": "currency", "forex": "currency", "indian rupee": "currency",
+    "indian ipo": "ipo", "ipo": "ipo",
+    "global news": "global", "world news": "global", "global": "global", "world": "global",
+}
+
+
+def _source_topic(source_url: str, category_hint: str = "") -> str:
+    """Infer a source section from its configured listing URL, then its configured category label.
+
+    More specific URL paths (commodities, forex, IPO) win over broad market/economy
+    paths. Global/world sections remain global even when their path says economy/market.
+    """
+    path = urlsplit((source_url or "").strip()).path.lower()
+    segments = [segment for segment in path.split("/") if segment]
+    path_text = " ".join(segments)
+    hint = re.sub(r"[^a-z0-9]+", " ", (category_hint or "").lower()).strip()
+    hint_topic = _SOURCE_HINT_TOPIC.get(hint, "")
+
+    if any("commodit" in segment for segment in segments):
+        return "commodity"
+    if any(term in path_text for term in ("forex", "currency", "indian rupee", "rupee")):
+        return "currency"
+    if any("ipo" in segment for segment in segments):
+        return "ipo"
+    if any(term in segments for term in ("world", "global", "international")) or hint_topic == "global":
+        return "global"
+    if any(term in path_text for term in ("economy", "economics", "policy")):
+        return "global" if hint_topic == "global" else "economy"
+    if any(term in path_text for term in ("market", "markets", "stock", "stocks", "company", "companies",
+                                           "corporate-trends", "sector", "equity", "equities")):
+        return "global" if hint_topic == "global" else "market"
+    return hint_topic
+
+
+def place_from_source(source_url: str, category_hint: str, title: str = "", summary: str = "",
+                      body: str = "") -> Optional[Choice]:
+    """Place news according to the source section URL/category before content-based analysis.
+
+    Only an existing destination is selected. If the website has no matching destination,
+    return None so the normal AI/content-based classifier can remain the fallback.
+    """
+    topic = _source_topic(source_url, category_hint)
+    if not topic:
+        return None
+    items = destinations()
+    if not items:
+        return None
+
+    if topic == "global":
+        chosen = _pick(items, True, "general")
+    else:
+        chosen = next((d for d in items if not d.is_global and d.subcategory == topic), None)
+        if chosen is None:
+            # Support installations whose category table uses a direct category name
+            # rather than India + a subcategory.
+            aliases = {
+                "market": ("market", "indian market", "stocks & sector", "stocks and sector"),
+                "economy": ("economy", "economics", "indian economics", "indian economics and policy"),
+                "commodity": ("commodity", "commodities"),
+                "currency": ("currency", "forex"),
+                "ipo": ("ipo", "indian ipo"),
+            }
+            accepted = aliases.get(topic, ())
+            chosen = next((d for d in items if not d.subcategory and
+                           re.sub(r"[^a-z0-9]+", " ", d.category.lower()).strip() in accepted), None)
+    if chosen is None:
+        return None
+
+    detail = f"source URL/category mapped to {topic}"
+    if source_url:
+        detail += f" from {source_url[:180]}"
+    return Choice(chosen, "source_url", detail)
 
 
 def place(label: str, title: str, summary: str, body: str, hint: str = "") -> Optional[Choice]:
