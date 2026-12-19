@@ -334,10 +334,12 @@ class ConfigAndSourceTests(unittest.TestCase):
                                    kind="html", enabled=False, note="Candidate source. test only.")
         duplicate_url = sources.Source(id="same-url", name="Duplicate URL", url="https://custom.example.com/news/",
                                         kind="html", enabled=False, note="Candidate source. duplicate.")
+        suggested = sources.Source(id="suggested", name="Suggested substitute", url="https://suggested.example.com/news",
+                                   kind="html", enabled=False, note="Suggested substitute (not in the original list).")
         with patch("app.automation.sources._read", return_value=json.dumps([existing.to_dict()])):
-            with patch("app.automation.sources.file_defaults", return_value=[candidate, duplicate_url]):
+            with patch("app.automation.sources.file_defaults", return_value=[candidate, duplicate_url, suggested]):
                 loaded = sources.load()
-        self.assertEqual([item.id for item in loaded], ["custom", "candidate"])
+        self.assertEqual([item.id for item in loaded], ["custom", "candidate", "suggested"])
         self.assertTrue(loaded[0].enabled)
         self.assertEqual(loaded[0].interval_minutes, 30)
         self.assertFalse(loaded[1].enabled)
