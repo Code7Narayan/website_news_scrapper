@@ -395,12 +395,12 @@ class WebsiteOnboardingTests(unittest.TestCase):
         verdicts = [(SimpleNamespace(url=link.url, title=link.title, summary="", text="short"),
                      SimpleNamespace(access="paywalled", reason="subscription required")) for link in links[:3]]
         verdicts.append((article, SimpleNamespace(access="free", reason="")))
-        with patch("app.automation.onboard.Fetcher", FakeFetcher), \\
-             patch("app.automation.onboard.BrowserRenderer", FakeBrowser), \\
-             patch("app.automation.onboard.workflow.discover", return_value=links), \\
-             patch("app.automation.onboard.workflow.fetch_article", side_effect=verdicts), \\
-             patch("app.automation.onboard.workflow.validate", return_value=None):
-            result = onboard.check(source)
+        with patch("app.automation.onboard.Fetcher", FakeFetcher):
+            with patch("app.automation.onboard.BrowserRenderer", FakeBrowser):
+                with patch("app.automation.onboard.workflow.discover", return_value=links):
+                    with patch("app.automation.onboard.workflow.fetch_article", side_effect=verdicts):
+                        with patch("app.automation.onboard.workflow.validate", return_value=None):
+                            result = onboard.check(source)
 
         self.assertTrue(result["reachable"])
         self.assertTrue(result["usable"])
