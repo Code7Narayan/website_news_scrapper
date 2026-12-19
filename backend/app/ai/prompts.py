@@ -103,98 +103,50 @@ def _writing_rules(source: str, body_format: str, include_category: str) -> str:
 # 2. Article tasks (reference document "5 in one") — one request, five tasks
 # ══════════════════════════════════════════════════════════════════════
 
-# rules for rewriting another publisher's story; apply to Task 1
-REWRITE_RULES = (
-    "REWRITING ANOTHER PUBLISHER'S STORY — these rules apply in addition:\n"
-    "- The source text is another publisher's article. Write a completely original article from its facts only: a new "
-    "headline, a new order of presentation and your own sentences.\n"
-    "- Never copy a sentence, or any run of more than six consecutive words, except proper names and official titles.\n"
-    "- Do not reuse the source headline. Do not mention or imitate the source publication, its columnists or its opinions.\n"
-    "- Quote a person only if the source attributes the quote to a named person, and keep the quote very short.\n"
-    "- Use only figures that appear in the source, written the same way. Do not convert, round, add or compute any number.\n"
-    "- If the source is short, explain the stated facts plainly; never pad the article with invented background."
-)
+ANALYSIS_SYSTEM = """Act as a professional financial news writer and analyst. You will be given a news title, summary, full article text, and (if available) an image. Using this input, complete all three tasks below and return the result in the output format specified at the end.
 
-_WEB_BODY_FORMAT = ("Write the article body as continuous plain text without paragraph breaks; separate sentences using normal spaces. "
-                    "Aim for about 270 words so the count never falls below 250.")
-_FILING_BODY_FORMAT = "Write as PLAIN TEXT in 2 to 4 flowing paragraphs separated by a single blank line."
+TASK 1 — ARTICLE WRITING
+Act as a professional financial news writer. Using the provided news title, summary, full artical generate a copyright free news article written entirely in simple Indian English for better understanding, with this structure: First, create a title fifty to hundred characters that is highly meaningful and fully summarizes the news.
+Second, write a short summary of fifty to sixty words, ensuring the first one hundred and sixty characters contain the complete gist of the news to make it self-contained and attractive.
+Finally, write a full news body of at least two hundred and fifty words to three hundred words, using the inverted pyramid structure, starting with the most important information to keep readers engaged.
+rule:- use indian english or write in simple english for better understanding
 
-_TASK_1 = (
-    "TASK 1 — ARTICLE WRITING\n"
-    "Act as a professional financial news writer. Using the provided news title, summary and full article generate a "
-    "copyright free news article written entirely in simple Indian English for better understanding, with this structure: "
-    "First, create a title fifty to hundred characters that is highly meaningful and fully summarizes the news. "
-    "Second, write a short summary of fifty to sixty words, ensuring the first one hundred and sixty characters contain "
-    "the complete gist of the news to make it self-contained and attractive. "
-    "Finally, write a full news body of at least two hundred and fifty words, using the inverted pyramid structure, "
-    "starting with the most important information to keep readers engaged. "
-    "Rule: use Indian English or write in simple English for better understanding.\n\n"
-    + _writing_rules("source article", _WEB_BODY_FORMAT, "") + "\n\n" + REWRITE_RULES
-)
+TASK 2 — CATEGORY
+Please analyze the provided news—title, summary, and full article—and determine its relevance for traders, investors, finance enthusiasts, and economists. First, identify which of these category it belongs to: Global, Indian Market, Indian Economics, Indian IPO, Commodity, or Currency. Next, based on its importance to that specific category, assign a relevance rating from 0 to 100. The output must contain only this number
 
-_TASK_2 = (
-    "TASK 2 — RELEVANCE SCORE\n"
-    "Analyze the provided news title, summary and full article and determine its relevance for traders, investors, "
-    "finance enthusiasts, and economists. First, identify which category it belongs to (Task 3). Next, based on its "
-    "importance to that specific category, assign a relevance rating from 0 to 100. The \"score\" value must contain only "
-    "this number.\n"
-    + _FINANCIAL_HEAD.replace("Act as", "To rate it, act as", 1) + _RUBRIC
-)
+TASK 3 — RELEVANCE SCORE
+Analyze the provided news—title, summary, full article, and image. Based on the content, identify which of the following main category it belongs to: Global, Indian Market, Indian Economics, Indian IPO, Commodity, or Currency.
 
-_TASK_3 = (
-    "TASK 3 — CATEGORY\n"
-    "Analyze the provided news title, summary and full article. Based on the content, identify which of the following "
-    f"main categories it belongs to: {_CATEGORY_LIST}."
-)
+TASK 4 — STOCK AND SECTOR
+If the category is "Indian Market", identify the specific sector (and sub-sector, if clear) and the specific stock (company name) mentioned in the news.
+If the category is anything else, or no stock or sector is clearly mentioned, set both "stock" and "sector" to an empty string "".
 
-_TASK_4 = (
-    "TASK 4 — STOCK AND SECTOR\n"
-    'If the category is "Indian Market", identify the specific sector (and sub-sector, if clear) and the specific stock '
-    "(company name) mentioned in the news. When a list of listed companies detected in the text is given, use the exact "
-    "company name from that list if one of them is the news's stock.\n"
-    'If the category is anything else, or no stock or sector is clearly mentioned, set both "stock" and "sector" to an '
-    'empty string "".'
-)
+TASK 5 — ARTICLE TYPE
+You are a legal advisor. You will be given the 'Title', 'Summary', and 'Full Article' of a news article.If the article contains ANY of the following, answer ONLY with 'Yes':
+- The journalist/author gathered information through their own special investigation (investigative reporting).
+- The article provides financial analysis, market/stock analysis, or interpretation that could influence investment decisions.
+- The article directly gives financial advice, investment advice, or suggests 'Buy/Sell' recommendations for stocks.
+If none of these apply, answer ONLY with 'No'. Do not provide any explanation.
 
-_TASK_5 = (
-    "TASK 5 — ARTICLE TYPE\n"
-    "You are a legal advisor. You will be given the 'Title', 'Summary', and 'Full Article' of a news article. If the "
-    "article contains ANY of the following, answer ONLY with 'Yes':\n"
-    "- The journalist/author gathered information through their own special investigation (investigative reporting).\n"
-    "- The article provides financial analysis, market/stock analysis, or interpretation that could influence investment decisions.\n"
-    "- The article directly gives financial advice, investment advice, or suggests 'Buy/Sell' recommendations for stocks.\n"
-    "If none of these apply, answer ONLY with 'No'. Do not provide any explanation."
-)
+OUTPUT RULES
+Return ONLY one valid object, with no explanation, no markdown, no code fences, and no extra text.
+Use exactly these keys, in this order:
 
-_OUTPUT_RULES = (
-    "OUTPUT RULES\n"
-    "Return ONLY one valid object, with no explanation, no markdown, no code fences, and no extra text. "
-    "Use exactly these keys, in this order:\n\n"
-    "{\n"
-    '  "article_title": "...",\n'
-    '  "article_summary": "...",\n'
-    '  "article_body": "...",\n'
-    '  "score": 0,\n'
-    '  "category": "...",\n'
-    '  "stock": "...",\n'
-    '  "sector": "...",\n'
-    '  "article type": "..."\n'
-    "}\n\n"
-    f'"category" must be exactly one of: {_CATEGORY_LIST}.\n'
-    '"score" must be a number (not a string) from 0 to 100.\n'
-    '"article type" must be exactly Yes or No (Task 5).\n'
-    "Do not add trailing commas, and escape any quotation marks inside text values.\n"
-    + "IMPORTANT FORMATTING RULE: " + r"Do not include literal \n, \n\n, \\n, or escape characters in the article title, "
-    "summary, or body. Write the article body as continuous plain text without paragraph breaks. Separate sentences "
-    "using normal spaces. Ensure the output contains clean, valid JSON."
-)
+{
+  "article_title": "...",
+  "article_summary": "...",
+  "article_body": "...",
+  "score": "...",
+  "category": "...",
+  "stock": "...",
+  "sector": "..."
+  "article type": "..."
+}
 
-ANALYSIS_SYSTEM = (
-    "Act as a professional financial news writer and analyst covering Indian stock markets. You will be given a news "
-    "title, summary and full article text. Using only that input, complete all five tasks below and return the result "
-    "in the output format specified at the end.\n\n"
-    + "\n\n".join((_TASK_1, _TASK_2, _TASK_3, _TASK_4, _TASK_5, _OUTPUT_RULES))
-)
+"category" must be exactly one of: Global, Indian Market, Indian Economics, Indian IPO, Commodity, Currency.
+"score" must be a number (not a string) from 0 to 100.
+Do not add trailing commas, and escape any quotation marks inside text values.
+IMPORTANT FORMATTING RULE:Do not include literal \\n, \\n\\n, \\\\n, or escape characters in the article title, summary, or body. Write the article body as continuous plain text without paragraph breaks. Separate sentences using normal spaces. Ensure the output contains clean, valid JSON."""
 
 # the reference document's own lead-in for the news that follows the tasks
 _SOURCE_INTRO = "Use the following provided news information as the source for all tasks above."
@@ -220,6 +172,8 @@ def analysis_user(title: str, summary: str, text: str, companies: Iterable[str] 
 # ══════════════════════════════════════════════════════════════════════
 # 3. Filing writer (NSE/BSE announcements, kept for the filings pipeline)
 # ══════════════════════════════════════════════════════════════════════
+
+_FILING_BODY_FORMAT = "Write as PLAIN TEXT in 2 to 4 flowing paragraphs separated by a single blank line."
 
 FILING_SYSTEM = (
     "Act as a professional financial news writer covering Indian stock markets (NSE/BSE).\n"

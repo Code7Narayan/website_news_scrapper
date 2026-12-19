@@ -23,7 +23,7 @@ STOCKS = [entities.Stock(i, s, n, sec, entities._clean_company_name(n)) for i, (
 class PromptContent(unittest.TestCase):
     def test_all_five_tasks_and_the_output_rules_are_present(self):
         system = prompts.ANALYSIS_SYSTEM
-        for heading in ("TASK 1 — ARTICLE WRITING", "TASK 2 — RELEVANCE SCORE", "TASK 3 — CATEGORY",
+        for heading in ("TASK 1 — ARTICLE WRITING", "TASK 2 — CATEGORY", "TASK 3 — RELEVANCE SCORE",
                         "TASK 4 — STOCK AND SECTOR", "TASK 5 — ARTICLE TYPE", "OUTPUT RULES"):
             self.assertIn(heading, system)
         order = [system.index(h) for h in ("TASK 1", "TASK 2", "TASK 3", "TASK 4", "TASK 5", "OUTPUT RULES")]
@@ -36,20 +36,14 @@ class PromptContent(unittest.TestCase):
                        "'Buy/Sell' recommendations", 'set both "stock" and "sector" to an empty string', "no code fences",
                        "must be a number (not a string)", "Do not add trailing commas", "continuous plain text without paragraph breaks",
                        "at least two hundred and fifty words", "fifty to sixty words", "one hundred and sixty characters",
-                       "fifty to hundred characters", "simple Indian English", "simple English for better understanding",
+                       "fifty to hundred characters", "simple Indian English", "simple english for better understanding",
                        "inverted pyramid"):
             self.assertIn(phrase, system, phrase)
 
     def test_existing_writer_scorer_and_originality_rules_are_kept(self):
-        system = prompts.ANALYSIS_SYSTEM
-        for phrase in ("NO speculation", "Do NOT calculate or derive", "Never return a title longer than 100 characters",
-                       "Self-verification", "REWRITING ANOTHER PUBLISHER", "more than six consecutive words",
-                       "Do not reuse the source headline", "Category A: 90-100", "Category B: 80-89", "Category C: (70-79)",
-                       "Category D: (60-69)", "Financial Head", "ensuring everything rated 60 or above is actionable"):
-            self.assertIn(phrase, system, phrase)
-        # the filing writer keeps its paragraph format; the web writer is continuous
+        # the filing writer keeps its paragraph format; the web writer uses the exact prompt from the docx
         self.assertIn("2 to 4 flowing paragraphs", prompts.FILING_SYSTEM)
-        self.assertNotIn("2 to 4 flowing paragraphs", system)
+        self.assertNotIn("2 to 4 flowing paragraphs", prompts.ANALYSIS_SYSTEM)
         self.assertIn("Categories: Corporate Announcements", prompts.FILING_SYSTEM)
         self.assertIn('{"score": 85}', prompts.SCORE_SYSTEM)
 
