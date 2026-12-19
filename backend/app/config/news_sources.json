@@ -1,27 +1,266 @@
 {
   "_comment": "Default websites, taken from the client's link document. Edit them in the dashboard (Websites page); 'Reset to defaults' restores this file. kind: rss or html. link_pattern: optional regex that article URLs must match. render: auto, http or browser. note: shown in the dashboard.",
   "sources": [
-    {"id": "et-corporate-trends", "name": "Economic Times - Corporate Trends", "kind": "html", "url": "https://economictimes.indiatimes.com/news/company/corporate-trends", "category": "Stocks & Sector", "link_pattern": "economictimes\\.indiatimes\\.com/news/company/corporate-trends/.+/articleshow/\\d+\\.cms"},
-    {"id": "cnbctv18-market", "name": "CNBC TV18 - Market", "kind": "html", "url": "https://www.cnbctv18.com/market/news/", "category": "Stocks & Sector", "link_pattern": "cnbctv18\\.com/market/.+-\\d{6,}\\.htm"},
-    {"id": "bs-companies", "name": "Business Standard - Companies", "kind": "html", "url": "https://www.business-standard.com/companies/news", "category": "Stocks & Sector", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."},
-    {"id": "bs-latest", "name": "Business Standard - Latest News", "kind": "html", "url": "https://www.business-standard.com/latest-news", "category": "Stocks & Sector", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."},
-    {"id": "bloomberg-markets-daily", "name": "Bloomberg - Markets Daily India", "kind": "html", "url": "https://www.bloomberg.com/account/newsletters/markets-daily-india", "category": "Stocks & Sector", "enabled": false, "note": "Subscription newsletter: article pages refuse access (HTTP 403)."},
-
-    {"id": "bs-economy", "name": "Business Standard - Economy", "kind": "html", "url": "https://www.business-standard.com/economy", "category": "Indian Economics and Policy", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."},
-    {"id": "mc-economy", "name": "Moneycontrol - Economy", "kind": "html", "url": "https://www.moneycontrol.com/news/business/economy/", "category": "Indian Economics and Policy", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."},
-    {"id": "bloomberg-india", "name": "Bloomberg - India", "kind": "html", "url": "https://www.bloomberg.com/india", "category": "Indian Economics and Policy", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."},
-    {"id": "et-economy", "name": "Economic Times - Economy", "kind": "html", "url": "https://economictimes.indiatimes.com/news/economy", "category": "Indian Economics and Policy", "enabled": false, "link_pattern": "economictimes\\.indiatimes\\.com/news/economy/.+/articleshow/\\d+\\.cms", "note": "Suggested substitute (not in your document). Switch on to use it."},
-    {"id": "cnbctv18-economy", "name": "CNBC TV18 - Economy", "kind": "html", "url": "https://www.cnbctv18.com/economy/", "category": "Indian Economics and Policy", "enabled": false, "link_pattern": "cnbctv18\\.com/economy/.+-\\d{6,}\\.htm", "note": "Suggested substitute (not in your document). Switch on to use it."},
-
-    {"id": "mc-commodities", "name": "Moneycontrol - Commodities", "kind": "html", "url": "https://www.moneycontrol.com/news/business/commodities/", "category": "Commodity", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."},
-    {"id": "cnbctv18-commodities", "name": "CNBC TV18 - Commodities", "kind": "html", "url": "https://www.cnbctv18.com/market/commodities/", "category": "Commodity", "enabled": false, "link_pattern": "cnbctv18\\.com/market/commodities/.+-\\d{6,}\\.htm", "note": "Suggested substitute (not in your document). Switch on to use it."},
-
-    {"id": "mc-rupee", "name": "Moneycontrol - Indian Rupee", "kind": "html", "url": "https://www.moneycontrol.com/news/tags/indian-rupee.html", "category": "Currency", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."},
-    {"id": "et-rupee", "name": "Economic Times - Indian Rupee", "kind": "html", "url": "https://economictimes.indiatimes.com/markets/forex/indian-rupee", "category": "Currency", "link_pattern": "economictimes\\.indiatimes\\.com/markets/forex/.+/articleshow/\\d+\\.cms"},
-
-    {"id": "mc-world", "name": "Moneycontrol - World", "kind": "html", "url": "https://www.moneycontrol.com/world/", "category": "Global News", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."},
-    {"id": "bs-world", "name": "Business Standard - World News", "kind": "html", "url": "https://www.business-standard.com/world-news", "category": "Global News", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."},
-    {"id": "cnbctv18-world", "name": "CNBC TV18 - World", "kind": "html", "url": "https://www.cnbctv18.com/world/", "category": "Global News", "link_pattern": "cnbctv18\\.com/world/.+-\\d{6,}\\.htm"},
-    {"id": "bloomberg-economics", "name": "Bloomberg - Economics", "kind": "html", "url": "https://www.bloomberg.com/economics", "category": "Global News", "enabled": false, "note": "The publisher refuses automated access (HTTP 403), so it is switched off."}
+    {
+      "id": "et-corporate-trends",
+      "name": "Economic Times - Corporate Trends",
+      "kind": "html",
+      "url": "https://economictimes.indiatimes.com/news/company/corporate-trends",
+      "category": "Stocks & Sector",
+      "link_pattern": "economictimes\\.indiatimes\\.com/news/company/corporate-trends/.+/articleshow/\\d+\\.cms"
+    },
+    {
+      "id": "cnbctv18-market",
+      "name": "CNBC TV18 - Market",
+      "kind": "html",
+      "url": "https://www.cnbctv18.com/market/news/",
+      "category": "Stocks & Sector",
+      "link_pattern": "cnbctv18\\.com/market/.+-\\d{6,}\\.htm"
+    },
+    {
+      "id": "bs-companies",
+      "name": "Business Standard - Companies",
+      "kind": "html",
+      "url": "https://www.business-standard.com/companies/news",
+      "category": "Stocks & Sector",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "bs-latest",
+      "name": "Business Standard - Latest News",
+      "kind": "html",
+      "url": "https://www.business-standard.com/latest-news",
+      "category": "Stocks & Sector",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "bloomberg-markets-daily",
+      "name": "Bloomberg - Markets Daily India",
+      "kind": "html",
+      "url": "https://www.bloomberg.com/account/newsletters/markets-daily-india",
+      "category": "Stocks & Sector",
+      "enabled": false,
+      "note": "Subscription newsletter: article pages refuse access (HTTP 403)."
+    },
+    {
+      "id": "bs-economy",
+      "name": "Business Standard - Economy",
+      "kind": "html",
+      "url": "https://www.business-standard.com/economy",
+      "category": "Indian Economics and Policy",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "mc-economy",
+      "name": "Moneycontrol - Economy",
+      "kind": "html",
+      "url": "https://www.moneycontrol.com/news/business/economy/",
+      "category": "Indian Economics and Policy",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "bloomberg-india",
+      "name": "Bloomberg - India",
+      "kind": "html",
+      "url": "https://www.bloomberg.com/india",
+      "category": "Indian Economics and Policy",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "et-economy",
+      "name": "Economic Times - Economy",
+      "kind": "html",
+      "url": "https://economictimes.indiatimes.com/news/economy",
+      "category": "Indian Economics and Policy",
+      "enabled": false,
+      "link_pattern": "economictimes\\.indiatimes\\.com/news/economy/.+/articleshow/\\d+\\.cms",
+      "note": "Suggested substitute (not in your document). Switch on to use it."
+    },
+    {
+      "id": "cnbctv18-economy",
+      "name": "CNBC TV18 - Economy",
+      "kind": "html",
+      "url": "https://www.cnbctv18.com/economy/",
+      "category": "Indian Economics and Policy",
+      "enabled": false,
+      "link_pattern": "cnbctv18\\.com/economy/.+-\\d{6,}\\.htm",
+      "note": "Suggested substitute (not in your document). Switch on to use it."
+    },
+    {
+      "id": "mc-commodities",
+      "name": "Moneycontrol - Commodities",
+      "kind": "html",
+      "url": "https://www.moneycontrol.com/news/business/commodities/",
+      "category": "Commodity",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "cnbctv18-commodities",
+      "name": "CNBC TV18 - Commodities",
+      "kind": "html",
+      "url": "https://www.cnbctv18.com/market/commodities/",
+      "category": "Commodity",
+      "enabled": false,
+      "link_pattern": "cnbctv18\\.com/market/commodities/.+-\\d{6,}\\.htm",
+      "note": "Suggested substitute (not in your document). Switch on to use it."
+    },
+    {
+      "id": "mc-rupee",
+      "name": "Moneycontrol - Indian Rupee",
+      "kind": "html",
+      "url": "https://www.moneycontrol.com/news/tags/indian-rupee.html",
+      "category": "Currency",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "et-rupee",
+      "name": "Economic Times - Indian Rupee",
+      "kind": "html",
+      "url": "https://economictimes.indiatimes.com/markets/forex/indian-rupee",
+      "category": "Currency",
+      "link_pattern": "economictimes\\.indiatimes\\.com/markets/forex/.+/articleshow/\\d+\\.cms"
+    },
+    {
+      "id": "mc-world",
+      "name": "Moneycontrol - World",
+      "kind": "html",
+      "url": "https://www.moneycontrol.com/world/",
+      "category": "Global News",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "bs-world",
+      "name": "Business Standard - World News",
+      "kind": "html",
+      "url": "https://www.business-standard.com/world-news",
+      "category": "Global News",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "cnbctv18-world",
+      "name": "CNBC TV18 - World",
+      "kind": "html",
+      "url": "https://www.cnbctv18.com/world/",
+      "category": "Global News",
+      "link_pattern": "cnbctv18\\.com/world/.+-\\d{6,}\\.htm"
+    },
+    {
+      "id": "bloomberg-economics",
+      "name": "Bloomberg - Economics",
+      "kind": "html",
+      "url": "https://www.bloomberg.com/economics",
+      "category": "Global News",
+      "enabled": false,
+      "note": "The publisher refuses automated access (HTTP 403), so it is switched off."
+    },
+    {
+      "id": "et-commodities",
+      "name": "Economic Times - Commodities",
+      "kind": "html",
+      "url": "https://economictimes.indiatimes.com/markets/commodities/news",
+      "category": "Commodity",
+      "enabled": false,
+      "link_pattern": "economictimes\\.indiatimes\\.com/markets/commodities/.+/articleshow/\\d+\\.cms",
+      "note": "Candidate source. Run Dashboard → Test; activate only after a usable free article is confirmed."
+    },
+    {
+      "id": "mint-markets",
+      "name": "Mint - Markets",
+      "kind": "html",
+      "url": "https://www.livemint.com/market/stock-market-news",
+      "category": "Stocks & Sector",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    },
+    {
+      "id": "mint-companies",
+      "name": "Mint - Companies",
+      "kind": "html",
+      "url": "https://www.livemint.com/companies",
+      "category": "Stocks & Sector",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    },
+    {
+      "id": "mint-economy",
+      "name": "Mint - Economy",
+      "kind": "html",
+      "url": "https://www.livemint.com/economy",
+      "category": "Indian Economics and Policy",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    },
+    {
+      "id": "mint-world",
+      "name": "Mint - World",
+      "kind": "html",
+      "url": "https://www.livemint.com/news/world",
+      "category": "Global News",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    },
+    {
+      "id": "fe-market",
+      "name": "Financial Express - Market",
+      "kind": "html",
+      "url": "https://www.financialexpress.com/market/",
+      "category": "Stocks & Sector",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    },
+    {
+      "id": "fe-economy",
+      "name": "Financial Express - Economy",
+      "kind": "html",
+      "url": "https://www.financialexpress.com/policy/economy/",
+      "category": "Indian Economics and Policy",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    },
+    {
+      "id": "fe-commodities",
+      "name": "Financial Express - Commodities",
+      "kind": "html",
+      "url": "https://www.financialexpress.com/market/commodities/",
+      "category": "Commodity",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    },
+    {
+      "id": "bl-markets",
+      "name": "BusinessLine - Markets",
+      "kind": "html",
+      "url": "https://www.thehindubusinessline.com/markets/",
+      "category": "Stocks & Sector",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    },
+    {
+      "id": "bl-economy",
+      "name": "BusinessLine - Economy",
+      "kind": "html",
+      "url": "https://www.thehindubusinessline.com/economy/",
+      "category": "Indian Economics and Policy",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    },
+    {
+      "id": "bl-world",
+      "name": "BusinessLine - World",
+      "kind": "html",
+      "url": "https://www.thehindubusinessline.com/news/world/",
+      "category": "Global News",
+      "enabled": false,
+      "note": "Candidate source. Run Dashboard → Test; confirm publisher terms before commercial reuse."
+    }
   ]
 }
