@@ -144,13 +144,14 @@ def _write(setting: str, payload: str, description: str, user_id: Optional[int] 
 
 
 def _merge_new_candidates(stored: list[Source]) -> list[Source]:
-    """Add newly shipped, disabled candidates without resetting operator settings.
+    """Add newly shipped disabled alternatives without resetting operator settings.
 
     Existing rows always win by source ID or normalized URL. Only entries marked
-    as candidates in the defaults are auto-added; intentionally removed legacy or
-    blocked publishers are not resurrected.
+    as candidates or suggested substitutes in the defaults are auto-added;
+    intentionally removed legacy or blocked publishers are not resurrected.
     """
-    defaults = [s for s in file_defaults() if s.note.startswith("Candidate source.")]
+    defaults = [s for s in file_defaults()
+                if s.note.startswith(("Candidate source.", "Suggested substitute"))]
     known_ids = {s.id for s in stored}
     known_urls = {s.url.rstrip("/").casefold() for s in stored}
     added = [s for s in defaults
