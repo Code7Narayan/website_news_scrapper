@@ -12,7 +12,7 @@ SETTINGS: dict[str, tuple] = {
     "wa_enabled": ("false", "bool", None, "Enable automatic WhatsApp publishing"),
     "wa_channel_id": ("", "str", None, "Selected WhatsApp Channel ID"),
     "wa_channel_name": ("", "str", None, "Selected WhatsApp Channel Name"),
-    "wa_rating": ("B", "choice", ("A", "B", "C", "D", "ALL"), "News rating to publish"),
+    "wa_rating": ("B", "multi_choice", ("A", "B", "C", "D"), "News ratings to publish"),
     "wa_interval_minutes": ("10", "int", (1, 1440), "Check interval (minutes)"),
     "wa_max_per_run": ("3", "int", (1, 20), "Max articles per run"),
     "wa_delay_seconds": ("5", "int", (2, 60), "Delay between posts (seconds)"),
@@ -47,6 +47,15 @@ def get_bool(key: str) -> bool:
     return get_str(key).lower() in ("true", "1", "yes", "on")
 
 
+def get_ratings(value: Optional[str] = None) -> list[str]:
+    """Return selected ratings; supports legacy single values and the old ALL option."""
+    raw = (value if value is not None else get_str("wa_rating")).strip().upper()
+    if raw == "ALL":
+        return ["A", "B", "C", "D"]
+    selected = {part.strip() for part in raw.split(",") if part.strip()}
+    return [rating for rating in ("A", "B", "C", "D") if rating in selected] or ["B"]
+
+
 def snapshot() -> dict:
     return {key: get_str(key) for key in SETTINGS}
 
@@ -71,6 +80,14 @@ def validate(updates: dict) -> dict[str, str]:
             value = value.upper()
             if value not in bounds:
                 raise ValueError(f"{label}: must be one of {', '.join(bounds)}")
+        elif kind == "multi_choice":
+            value = value.upper()
+            if value == "ALL":
+                value = ",".join(bounds)
+            selected = [part.strip() for part in value.split(",") if part.strip()]
+            if not selected or any(part not in bounds for part in selected):
+                raise ValueError(f"{label}: select one or more of {', '.join(bounds)}")
+            value = ",".join(option for option in bounds if option in set(selected))
         elif kind == "url" and value:
             parts = urlsplit(value)
             if parts.scheme not in ("http", "https") or not parts.netloc:
