@@ -58,7 +58,7 @@ def unique_id(name: str, taken: set) -> str:
 # ── Checking a URL ────────────────────────────────────────────────────
 
 def check(source: sources.Source) -> dict:
-    """Fetch the page and up to three of its newest articles. Nothing is stored."""
+    """Fetch the listing and probe up to MAX_ARTICLE_PROBES recent articles. Nothing is stored."""
     result = {"reachable": False, "usable": False, "blocked": False, "kind": source.kind, "links": 0,
               "articles_checked": 0, "article": None, "problem": ""}
     try:
