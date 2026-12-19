@@ -424,19 +424,21 @@ class WebsiteOnboardingTests(unittest.TestCase):
 
         article = SimpleNamespace(url=links[-1].url, title="A substantial business news headline",
                                   summary="Business update", text="A" * 900, image_url="")
-        verdicts = [(SimpleNamespace(url=link.url, title=link.title, summary="", text="short"),
-                     SimpleNamespace(access="paywalled", reason="subscription required")) for link in links[:3]]
-        verdicts.append((article, SimpleNamespace(access="free", reason="")))
+        def fake_fetch_article(ctx, source, link):
+            if link.url == links[-1].url:
+                return article, SimpleNamespace(access="free", reason="")
+            return (SimpleNamespace(url=link.url, title=link.title, summary="", text="short"),
+                    SimpleNamespace(access="paywalled", reason="subscription required"))
         with patch("app.automation.onboard.Fetcher", FakeFetcher):
             with patch("app.automation.onboard.BrowserRenderer", FakeBrowser):
                 with patch("app.automation.onboard.config.get_str", return_value=""):
                     with patch("app.automation.onboard.workflow.discover", return_value=links):
-                        with patch("app.automation.onboard.workflow.fetch_article", side_effect=verdicts):
+                        with patch("app.automation.onboard.workflow.fetch_article", side_effect=fake_fetch_article):
                             with patch("app.automation.onboard.workflow.validate", return_value=None):
                                 result = onboard.check(source)
 
         self.assertTrue(result["reachable"])
-        self.assertTrue(result["usable"])
+        self.assertTrue(result["usable"], result)
         self.assertEqual(result["articles_checked"], 4)
         self.assertEqual(result["article"]["url"], links[-1].url)
 
