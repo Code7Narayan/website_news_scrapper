@@ -27,7 +27,7 @@ SETTINGS: dict[str, tuple] = {
     "dist_whatsapp_channel_link": ("", "url", None, "WhatsApp channel link"),
     "dist_site_url": ("https://trackmystocks.in", "url", None, "Website address"),
     "dist_article_path": ("/news/{slug}", "path", None, "Article address pattern"),
-    "dist_rating": ("B", "choice", ("A", "B", "C", "D"), "News rating to publish"),
+    "dist_rating": ("B", "multi_choice", ("A", "B", "C", "D"), "News ratings to publish"),
     "dist_max_age_hours": ("24", "int", (1, 720), "Post automatically only news newer than (hours)"),
     "dist_max_retries": ("3", "int", (0, 10), "Retries after a temporary failure"),
     "dist_retry_minutes": ("10", "int", (1, 1440), "Wait before a retry (minutes, grows each time)"),
@@ -59,6 +59,14 @@ def get_int(key: str) -> int:
 
 def get_bool(key: str) -> bool:
     return get_str(key).lower() in ("true", "1", "yes", "on")
+
+
+def get_ratings(key: str = "dist_rating") -> list[str]:
+    """Return selected ratings in A/B/C/D order; legacy single-rating values remain valid."""
+    _, _, options, _ = SETTINGS[key]
+    raw = get_str(key).upper()
+    selected = set(options) if raw == "ALL" else {part.strip() for part in raw.split(",") if part.strip()}
+    return [rating for rating in options if rating in selected] or [SETTINGS[key][0]]
 
 
 def enabled_platforms() -> list[str]:
@@ -97,6 +105,11 @@ def validate(updates: dict) -> dict[str, str]:
                 raise ValueError(f"{label}: enter a number from {rule[0]} to {rule[1]}")
         elif kind == "choice" and value not in rule:
             raise ValueError(f"{label}: must be one of {', '.join(rule)}")
+        elif kind == "multi_choice":
+            selected = [part.strip().upper() for part in value.split(",") if part.strip()]
+            if not selected or any(part not in rule for part in selected):
+                raise ValueError(f"{label}: select one or more of {', '.join(rule)}")
+            value = ",".join(option for option in rule if option in set(selected))
         elif kind == "time" and value and not _TIME.match(value):
             raise ValueError(f"{label}: use 24-hour HH:MM, for example 09:30")
         elif kind == "url" and value:

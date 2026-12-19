@@ -226,13 +226,23 @@
     dist_telegram_bot_token: 'From @BotFather in Telegram. Stored encrypted and never shown again.',
     dist_telegram_chat_id: 'Your channel as @name, or its numeric id. The bot must be an administrator of the channel with permission to post.',
     dist_whatsapp_channel_link: 'Optional: your channel link, https://whatsapp.com/channel/… . WhatsApp offers no official way to post to a Channel automatically, so posts are prepared for you to send.',
-    dist_rating: 'The website\'s rating of the news to post (B = category B). Only published news is ever used.',
+    dist_rating: 'Select one or more ratings. Only published news matching the selected ratings is sent.',
     dist_max_age_hours: 'Automatic posting only considers news published within this many hours, so old news is never posted in bulk. You can still publish older news by hand.',
     dist_window_start: 'Both times empty means any time of day. Server time, 24-hour.', dist_article_path: 'Where an article lives on the website; {slug} is replaced by the article\'s slug.',
     dist_max_retries: 'Temporary problems (network, Telegram rate limits) are retried this many times; permission errors are not.',
   };
 
   function field(s, value) {
+    if (s.type === 'multi_choice') {
+      const selected = new Set(String(value || '').toUpperCase() === 'ALL'
+        ? s.options : String(value || '').split(',').map((v) => v.trim().toUpperCase()));
+      return `<div class="field"><span>${h(s.label)}</span>
+        <div data-dkey="${h(s.key)}" data-multi-choice style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">
+          ${s.options.map((option) => `<label class="check" style="margin:0"><input type="checkbox" value="${h(option)}" ${selected.has(option) ? 'checked' : ''}><span>Rating ${h(option)}</span></label>`).join('')}
+        </div>
+        ${HELP[s.key] ? `<small>${h(HELP[s.key])}</small>` : ''}
+      </div>`;
+    }
     const a = `data-dkey="${h(s.key)}"`;
     let input;
     if (s.type === 'bool') input = `<select ${a}><option value="true" ${value === 'true' ? 'selected' : ''}>Yes</option><option value="false" ${value !== 'true' ? 'selected' : ''}>No</option></select>`;
@@ -259,7 +269,17 @@
   async function saveSettings(e) {
     e.preventDefault();
     const updates = {};
-    document.querySelectorAll('#dist-form [data-dkey]').forEach((i) => { if (i.value !== (S.cfg[i.dataset.dkey] || '')) updates[i.dataset.dkey] = i.value.trim(); });
+    let hasRating = true;
+    document.querySelectorAll('#dist-form [data-multi-choice]').forEach((group) => {
+      const values = Array.from(group.querySelectorAll('input[type="checkbox"]:checked')).map((input) => input.value);
+      if (!values.length) { toast('Select at least one news rating', true); hasRating = false; return; }
+      const value = values.join(',');
+      if (value !== (S.cfg[group.dataset.dkey] || 'B')) updates[group.dataset.dkey] = value;
+    });
+    if (!hasRating) return;
+    document.querySelectorAll('#dist-form [data-dkey]:not([data-multi-choice])').forEach((i) => {
+      if (i.value !== (S.cfg[i.dataset.dkey] || '')) updates[i.dataset.dkey] = i.value.trim();
+    });
     if (!Object.keys(updates).length) { toast('No changes to save'); return; }
     const d = await api('/config', { method: 'PUT', body: { updates } });
     if (d) { toast('Settings saved'); loadSettings(); refreshOverview(); }

@@ -220,7 +220,8 @@ def _save_item(ctx: Context, existing: Optional[store.Item], link: Link, source_
 
 def ingest(ctx: Context, source: sources.Source, link: Link, existing: Optional[store.Item] = None) -> Optional[int]:
     record = dict(existing.record) if existing else {}
-    record.update({"source_id": source.id, "source_name": source.name, "url": link.url, "category_hint": source.category})
+    record.update({"source_id": source.id, "source_name": source.name, "source_url": source.url,
+                   "url": link.url, "category_hint": source.category})
     record.setdefault("title", link.title)
     record.setdefault("summary", link.summary)
     record.setdefault("image_url", link.image_url)

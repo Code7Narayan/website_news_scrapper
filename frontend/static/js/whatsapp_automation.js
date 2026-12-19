@@ -201,11 +201,13 @@
 
     $('wa-config-form').addEventListener('submit', async (e) => {
       e.preventDefault();
+      const selectedRatings = Array.from(document.querySelectorAll('[data-wa-rating]:checked')).map((input) => input.value);
+      if (!selectedRatings.length) { toast('Select at least one news rating', true); return; }
       const updates = {
         wa_enabled: $('wa-cfg-enabled').checked ? 'true' : 'false',
         wa_send_image: $('wa-cfg-image').checked ? 'true' : 'false',
         wa_skip_default_image: $('wa-cfg-skip-default').checked ? 'true' : 'false',
-        wa_rating: $('wa-cfg-rating').value,
+        wa_rating: Array.from(document.querySelectorAll('[data-wa-rating]:checked')).map((input) => input.value).join(','),
         wa_max_age_hours: $('wa-cfg-age').value,
         wa_interval_minutes: $('wa-cfg-interval').value,
         wa_max_per_run: $('wa-cfg-maxrun').value,
@@ -423,16 +425,19 @@
   function renderConfig() {
     const cfg = (S.overview && S.overview.config) || {};
     const rating = cfg.wa_rating || 'B';
+    const selectedRatings = new Set(String(rating).toUpperCase() === 'ALL'
+      ? ['A', 'B', 'C', 'D'] : String(rating).split(',').map((value) => value.trim().toUpperCase()));
     $('wa-config-body').innerHTML = `
       <label class="check"><input type="checkbox" id="wa-cfg-enabled" ${cfg.wa_enabled === 'true' ? 'checked' : ''}> Enable automatic publishing (Status = Published)</label>
       <label class="check"><input type="checkbox" id="wa-cfg-image" ${cfg.wa_send_image !== 'false' ? 'checked' : ''}> Include featured image above caption</label>
       <label class="check"><input type="checkbox" id="wa-cfg-skip-default" ${cfg.wa_skip_default_image !== 'false' ? 'checked' : ''}> Skip default placeholder image (uncheck to always send an image)</label>
       <div class="two" style="margin-top:10px;gap:10px">
-        <label class="field"><span>News rating to publish</span>
-          <select id="wa-cfg-rating">
-            ${[['B', 'Rating B'], ['A', 'Rating A'], ['C', 'Rating C'], ['D', 'Rating D'], ['ALL', 'All Ratings (A-D)']].map(([v, l]) => `<option value="${v}" ${rating === v ? 'selected' : ''}>${l}</option>`).join('')}
-          </select>
-        </label>
+        <div class="field"><span>News ratings to publish</span>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:8px">
+            ${['A', 'B', 'C', 'D'].map((value) => `<label class="check" style="margin:0"><input type="checkbox" data-wa-rating value="${value}" ${selectedRatings.has(value) ? 'checked' : ''}><span>Rating ${value}</span></label>`).join('')}
+          </div>
+          <small>Select one or more ratings. Published news matching any selected rating can be sent automatically.</small>
+        </div>
         <label class="field"><span>Max age hours (0 = any age)</span><input type="number" min="0" max="8760" id="wa-cfg-age" value="${h(cfg.wa_max_age_hours ?? '0')}"></label>
         <label class="field"><span>Interval (minutes)</span><input type="number" min="1" max="1440" id="wa-cfg-interval" value="${h(cfg.wa_interval_minutes || '10')}"></label>
         <label class="field"><span>Max posts per run</span><input type="number" min="1" max="20" id="wa-cfg-maxrun" value="${h(cfg.wa_max_per_run || '3')}"></label>

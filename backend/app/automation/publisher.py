@@ -82,8 +82,14 @@ def upload(item_id: int, record: dict, mapping: entities.Mapping) -> dict:
         if duplicate:
             raise DuplicateArticle(reason)
 
-    choice = categories.place((record.get("analysis") or {}).get("category", ""), title, draft.get("summary", ""),
-                              draft.get("body", ""), record.get("category_hint", ""))
+    # The source section is authoritative for publisher-specific listings such as Market,
+    # Indian Economics, Commodity and Currency. Keep content/AI classification as fallback
+    # when the configured source URL/category has no matching website destination.
+    choice = categories.place_from_source(record.get("source_url", ""), record.get("category_hint", ""),
+                                          title, draft.get("summary", ""), draft.get("body", ""))
+    if choice is None:
+        choice = categories.place((record.get("analysis") or {}).get("category", ""), title, draft.get("summary", ""),
+                                  draft.get("body", ""), record.get("category_hint", ""))
     if choice:
         category_id, category, subcategory = choice.destination.category_id, choice.destination.label, choice.destination.subcategory
     else:        # the website has no usable places: keep the configured default, as before

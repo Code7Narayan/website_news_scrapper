@@ -13,7 +13,14 @@ from app.distribution import config
 _COLUMNS = ("n.id, n.title, n.slug, n.excerpt, n.content, n.thumbnail, n.category_id, c.name AS category_name, "
             "n.subcategory, n.rating, n.stock_symbol, n.published_at, n.created_at")
 _FROM = "FROM news n LEFT JOIN categories c ON c.id = n.category_id"
-_WHERE = "WHERE n.status = 'published' AND n.rating = :rating"
+
+
+def _rating_where() -> tuple[str, dict]:
+    """Build a parameterized IN clause for all selected ratings."""
+    ratings = config.get_ratings("dist_rating")
+    params = {f"rating_{i}": rating for i, rating in enumerate(ratings)}
+    placeholders = ", ".join(f":rating_{i}" for i in range(len(ratings)))
+    return f"WHERE n.status = 'published' AND n.rating IN ({placeholders})", params
 
 
 def article_url(slug: str) -> str:
@@ -45,14 +52,15 @@ def _row(r) -> dict:
 
 
 def count_eligible() -> int:
+    where, params = _rating_where()
     with get_db_session() as session:
-        return session.execute(text(f"SELECT COUNT(*) {_FROM} {_WHERE}"), {"rating": config.get_str("dist_rating")}).scalar() or 0
+        return session.execute(text(f"SELECT COUNT(*) {_FROM} {where}"), params).scalar() or 0
 
 
 def eligible(limit: int = 500, offset: int = 0, since_hours: Optional[int] = None, newest_first: bool = True) -> list[dict]:
     """Published news with the configured rating, newest first (or oldest first), optionally only the last `since_hours`."""
-    params = {"rating": config.get_str("dist_rating"), "limit": limit, "offset": offset}
-    where = _WHERE
+    where, params = _rating_where()
+    params.update({"limit": limit, "offset": offset})
     if since_hours:
         where += " AND COALESCE(n.published_at, n.created_at) >= (NOW() - INTERVAL :hours HOUR)"     # in the database's own clock
         params["hours"] = int(since_hours)
@@ -66,8 +74,13 @@ def eligible(limit: int = 500, offset: int = 0, since_hours: Optional[int] = Non
 
 def get(news_id: int, require_eligible: bool = True) -> Optional[dict]:
     """One news by id. With `require_eligible` it must still be published with the configured rating."""
-    params = {"id": news_id, "rating": config.get_str("dist_rating")}
-    where = f"{_WHERE} AND n.id = :id" if require_eligible else "WHERE n.id = :id"
+    params = {"id": news_id}
+    if require_eligible:
+        where, rating_params = _rating_where()
+        params.update(rating_params)
+        where += " AND n.id = :id"
+    else:
+        where = "WHERE n.id = :id"
     with get_db_session() as session:
         row = session.execute(text(f"SELECT {_COLUMNS} {_FROM} {where} LIMIT 1"), params).fetchone()
     return _row(row) if row else None

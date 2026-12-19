@@ -50,7 +50,7 @@ def overview():
         "telegram": {"enabled": config.get_bool("dist_telegram_enabled"), "ready": problem is None, "problem": problem,
                      "chat_id": config.get_str("dist_telegram_chat_id")},
         "whatsapp": {"enabled": config.get_bool("dist_whatsapp_enabled"), **whatsapp.check()},
-        "rating": config.get_str("dist_rating"),
+        "rating": ", ".join(config.get_ratings("dist_rating")),
         "max_age_hours": config.get_int("dist_max_age_hours"),
     }
 

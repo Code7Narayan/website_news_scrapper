@@ -21,10 +21,11 @@ _FROM = "FROM news n LEFT JOIN categories c ON c.id = n.category_id"
 
 
 def _rating_clause(rating: Optional[str] = None) -> tuple[str, dict]:
-    r = (rating or config.get_str("wa_rating") or "B").upper()
-    if r == "ALL":
-        return "n.status = 'published' AND n.rating IN ('A', 'B', 'C', 'D')", {}
-    return "n.status = 'published' AND n.rating = :rating", {"rating": r}
+    """Build a parameterized IN clause for all selected ratings."""
+    ratings = config.get_ratings(rating)
+    params = {f"rating_{i}": value for i, value in enumerate(ratings)}
+    placeholders = ", ".join(f":rating_{i}" for i in range(len(ratings)))
+    return f"n.status = 'published' AND n.rating IN ({placeholders})", params
 
 
 def article_url(slug: str) -> str:
