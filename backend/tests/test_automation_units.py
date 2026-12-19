@@ -314,14 +314,47 @@ class ConfigAndSourceTests(unittest.TestCase):
 
     def test_default_websites_match_the_client_document(self):
         defaults = sources.file_defaults()
-        listed = [s for s in defaults if "substitute" not in s.note]
+        listed = [s for s in defaults if "Suggested substitute" not in s.note and "Candidate source" not in s.note]
         self.assertEqual(len(listed), 15)
+        self.assertEqual(len(defaults), 29)
+        candidates = [s for s in defaults if "Candidate source" in s.note]
+        self.assertEqual(len(candidates), 11)
+        self.assertTrue(all(not s.enabled for s in candidates))
         self.assertEqual(len({s.url for s in defaults}), len(defaults))
         self.assertEqual({s.category for s in defaults},
                          {"Stocks & Sector", "Indian Economics and Policy", "Commodity", "Currency", "Global News"})
         # only publishers that allow automated access are on; substitutes wait for the operator
         self.assertEqual({s.id for s in defaults if s.enabled},
                          {"et-corporate-trends", "cnbctv18-market", "et-rupee", "cnbctv18-world"})
+
+    def test_load_adds_new_candidates_without_overwriting_saved_sources(self):
+        existing = sources.Source(id="custom", name="Custom source", url="https://custom.example.com/news",
+                                  kind="html", enabled=True, interval_minutes=30)
+        candidate = sources.Source(id="candidate", name="Candidate", url="https://candidate.example.com/news",
+                                   kind="html", enabled=False, note="Candidate source. test only.")
+        duplicate_url = sources.Source(id="same-url", name="Duplicate URL", url="https://custom.example.com/news/",
+                                        kind="html", enabled=False, note="Candidate source. duplicate.")
+        suggested = sources.Source(id="suggested", name="Suggested substitute", url="https://suggested.example.com/news",
+                                   kind="html", enabled=False, note="Suggested substitute (not in the original list).")
+        class FakeSettings:
+            def __init__(self):
+                self.values = {}
+
+            def get(self, key):
+                return self.values.get(key, "")
+
+            def set(self, key, value, *args):
+                self.values[key] = value
+                return True
+
+        with patch.object(sources, "settings_service", FakeSettings()):
+            with patch("app.automation.sources._read", return_value=json.dumps([existing.to_dict()])):
+                with patch("app.automation.sources.file_defaults", return_value=[candidate, duplicate_url, suggested]):
+                    loaded = sources.load()
+        self.assertEqual([item.id for item in loaded], ["custom", "candidate", "suggested"])
+        self.assertTrue(loaded[0].enabled)
+        self.assertEqual(loaded[0].interval_minutes, 30)
+        self.assertFalse(loaded[1].enabled)
 
     def test_bad_sources_rejected(self):
         for bad in ({"name": "x", "url": "javascript:alert(1)"}, {"name": "x", "url": "https://a.com", "link_pattern": "("}):
@@ -355,6 +388,59 @@ class WebsiteOnboardingTests(unittest.TestCase):
         rows = onboard.parse_document(onboard.docx_lines(data), sources.file_defaults())
         self.assertEqual([r["category"] for r in rows], ["Stocks & Sector", "Indian Economics and Policy", "Commodity"])
         self.assertTrue(all(r["exists"] for r in rows))
+
+
+    def test_source_check_skips_first_three_unusable_articles(self):
+        from types import SimpleNamespace
+
+        source = sources.Source(id="test-source", name="Test source", url="https://news.example.com/markets",
+                                kind="html", category="Stocks")
+        links = [type("LinkStub", (), {"url": f"https://news.example.com/story-{n}", "title": f"Story {n}",
+                                       "summary": "", "image_url": "", "published": None})()
+                 for n in range(4)]
+
+        class FakeFetcher:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+            def get(self, url):
+                return SimpleNamespace(body=b"<html><body>listing</body></html>")
+
+        class FakeBrowser:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+        article = SimpleNamespace(url=links[-1].url, title="A substantial business news headline",
+                                  summary="Business update", text="A" * 900, image_url="")
+        def fake_fetch_article(ctx, source, link):
+            if link.url == links[-1].url:
+                return article, SimpleNamespace(access="free", reason="")
+            return (SimpleNamespace(url=link.url, title=link.title, summary="", text="short", image_url=""),
+                    SimpleNamespace(access="paywalled", reason="subscription required"))
+        with patch("app.automation.onboard.Fetcher", FakeFetcher):
+            with patch("app.automation.onboard.BrowserRenderer", FakeBrowser):
+                with patch("app.automation.onboard.config.get_str", return_value=""):
+                    with patch("app.automation.onboard.workflow.discover", return_value=links):
+                        with patch("app.automation.onboard.workflow.fetch_article", side_effect=fake_fetch_article):
+                            with patch("app.automation.onboard.workflow.validate", return_value=None):
+                                result = onboard.check(source)
+
+        self.assertTrue(result["reachable"])
+        self.assertTrue(result["usable"], result)
+        self.assertEqual(result["articles_checked"], 4)
+        self.assertEqual(result["article"]["url"], links[-1].url)
 
     def test_pasted_list_names_new_websites(self):
         rows = onboard.parse_document(["currency:", "https://example.com/markets/forex-news", "https://example.com/markets/forex-news"], [])
@@ -440,7 +526,10 @@ class ManyWebsitesTests(unittest.TestCase):
             sources.save(many)
             self.assertGreater(len(stored), 1)
             self.assertTrue(all(len(v) <= 60000 for v in stored.values()))
-            self.assertEqual([s.url for s in sources.load()], [s.url for s in many])
+            loaded = sources.load()
+            self.assertEqual([s.url for s in loaded[:500]], [s.url for s in many])
+            self.assertEqual(len(loaded), 514)
+            self.assertTrue(all(not source.enabled for source in loaded[500:]))
             sources.save(many[:3])
             self.assertEqual(len(sources.load()), 3)
 

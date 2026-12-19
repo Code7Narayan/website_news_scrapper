@@ -22,7 +22,8 @@ logger = get_logger(__name__)
 DEFAULT_FILE = Path(__file__).resolve().parents[1] / "config" / "news_sources.json"
 SETTING = "automation_sources_json"
 HEALTH_SETTING = "automation_source_health_json"
-MAX_SOURCES = 500
+CANDIDATE_MIGRATION_SETTING = "automation_sources_candidates_v1"
+MAX_SOURCES = 600
 _CHUNK = 60000        # scraper_settings.value is a TEXT column
 _CHUNKS = 5
 
@@ -143,11 +144,38 @@ def _write(setting: str, payload: str, description: str, user_id: Optional[int] 
     return saved
 
 
+def _merge_new_candidates(stored: list[Source]) -> list[Source]:
+    """Add newly shipped disabled alternatives without resetting operator settings.
+
+    Existing rows always win by source ID or normalized URL. Only entries marked
+    as candidates or suggested substitutes in the defaults are auto-added;
+    intentionally removed legacy or blocked publishers are not resurrected.
+    """
+    defaults = [s for s in file_defaults()
+                if s.note.startswith(("Candidate source.", "Suggested substitute"))]
+    known_ids = {s.id for s in stored}
+    known_urls = {s.url.rstrip("/").casefold() for s in stored}
+    added = [s for s in defaults
+             if s.id not in known_ids and s.url.rstrip("/").casefold() not in known_urls]
+    if added:
+        logger.info(f"Added {len(added)} new disabled news-source candidates from defaults")
+    return stored + added
+
+
 def load() -> list[Source]:
     raw = _read(SETTING)
     if raw:
         try:
-            return parse_list(json.loads(raw))
+            stored = parse_list(json.loads(raw))
+            if settings_service.get(CANDIDATE_MIGRATION_SETTING) != "done":
+                merged = _merge_new_candidates(stored)
+                if len(merged) > len(stored):
+                    save(merged)  # Persist once so a later operator deletion remains deleted.
+                if not settings_service.set(CANDIDATE_MIGRATION_SETTING, "done",
+                                            "One-time migration of disabled news-source candidates"):
+                    logger.warning("Could not mark the source-candidate migration complete; it may be retried")
+                return merged
+            return stored
         except ValueError as exc:
             logger.error(f"Stored source list is invalid, using file defaults: {exc}")
     return file_defaults()
