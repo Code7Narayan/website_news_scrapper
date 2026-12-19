@@ -158,7 +158,8 @@ class WebsiteIntervalTests(unittest.TestCase):
             sources.save([sources.parse_source({"name": "A", "url": "https://a.example.com/x", "interval_minutes": 30}),
                           sources.parse_source({"name": "B", "url": "https://b.example.com/x"})])
             loaded = {s.name: s.interval_minutes for s in sources.load()}
-        self.assertEqual(loaded, {"A": 30, "B": 0})
+        self.assertEqual({name: loaded[name] for name in ("A", "B")}, {"A": 30, "B": 0})
+        self.assertEqual(len(loaded), 16)  # Two operator sources plus 14 disabled candidates.
         self.assertEqual(stored[sources.SETTING].count("interval_minutes"), 1)
 
 
