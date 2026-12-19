@@ -55,6 +55,10 @@ class SourceUrlCategoryTests(unittest.TestCase):
         choice = self.place("https://news.example.com/latest/", "Indian Economics and Policy")
         self.assertEqual(choice.destination.label, "India › economy")
 
+    def test_stock_sector_category_label_is_normalized_when_url_is_generic(self):
+        choice = self.place("https://news.example.com/latest/", "Stocks & Sector")
+        self.assertEqual(choice.destination.label, "India › market")
+
     def test_unmapped_source_returns_none_for_existing_content_classifier_fallback(self):
         self.assertIsNone(self.place("https://news.example.com/latest/", ""))
 
