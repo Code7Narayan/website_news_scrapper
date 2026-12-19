@@ -79,12 +79,14 @@ def check(source: sources.Source) -> dict:
             # retried with a different identity or treated as permission to bypass it.
             best_article = None
             last_problem = ""
+            saw_blocked_article = False
             for link in links[:MAX_ARTICLE_PROBES]:
                 result["articles_checked"] += 1
                 try:
                     article, verdict = workflow.fetch_article(ctx, probe, link)
                 except FetchError as exc:
                     last_problem = str(exc)[:300]
+                    saw_blocked_article = saw_blocked_article or exc.blocked
                     continue
 
                 problem = (workflow.validate(article) if verdict.access == "free"
@@ -103,6 +105,7 @@ def check(source: sources.Source) -> dict:
 
             if not result["usable"]:
                 result["article"] = best_article
+                result["blocked"] = saw_blocked_article
                 result["problem"] = (last_problem or
                                      f"No usable article found in the first {result['articles_checked']} candidates")
     except FetchError as exc:
