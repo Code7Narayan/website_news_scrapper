@@ -314,8 +314,12 @@ class ConfigAndSourceTests(unittest.TestCase):
 
     def test_default_websites_match_the_client_document(self):
         defaults = sources.file_defaults()
-        listed = [s for s in defaults if "substitute" not in s.note]
+        listed = [s for s in defaults if "Suggested substitute" not in s.note and "Candidate source" not in s.note]
         self.assertEqual(len(listed), 15)
+        self.assertEqual(len(defaults), 29)
+        candidates = [s for s in defaults if "Candidate source" in s.note]
+        self.assertEqual(len(candidates), 11)
+        self.assertTrue(all(not s.enabled for s in candidates))
         self.assertEqual(len({s.url for s in defaults}), len(defaults))
         self.assertEqual({s.category for s in defaults},
                          {"Stocks & Sector", "Indian Economics and Policy", "Commodity", "Currency", "Global News"})
@@ -355,6 +359,53 @@ class WebsiteOnboardingTests(unittest.TestCase):
         rows = onboard.parse_document(onboard.docx_lines(data), sources.file_defaults())
         self.assertEqual([r["category"] for r in rows], ["Stocks & Sector", "Indian Economics and Policy", "Commodity"])
         self.assertTrue(all(r["exists"] for r in rows))
+
+
+    def test_source_check_skips_first_three_unusable_articles(self):
+        from types import SimpleNamespace
+
+        source = sources.Source(id="test-source", name="Test source", url="https://news.example.com/markets",
+                                kind="html", category="Stocks")
+        links = [type("LinkStub", (), {"url": f"https://news.example.com/story-{n}", "title": f"Story {n}",
+                                       "summary": "", "image_url": "", "published": None})()
+                 for n in range(4)]
+
+        class FakeFetcher:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+            def get(self, url):
+                return SimpleNamespace(body=b"<html><body>listing</body></html>")
+
+        class FakeBrowser:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return None
+
+        article = SimpleNamespace(url=links[-1].url, title="A substantial business news headline",
+                                  summary="Business update", text="A" * 900, image_url="")
+        verdicts = [(SimpleNamespace(url=link.url, title=link.title, summary="", text="short"),
+                     SimpleNamespace(access="paywalled", reason="subscription required")) for link in links[:3]]
+        verdicts.append((article, SimpleNamespace(access="free", reason="")))
+        with patch("app.automation.onboard.Fetcher", FakeFetcher), \\
+             patch("app.automation.onboard.BrowserRenderer", FakeBrowser), \\
+             patch("app.automation.onboard.workflow.discover", return_value=links), \\
+             patch("app.automation.onboard.workflow.fetch_article", side_effect=verdicts), \\
+             patch("app.automation.onboard.workflow.validate", return_value=None):
+            result = onboard.check(source)
+
+        self.assertTrue(result["reachable"])
+        self.assertTrue(result["usable"])
+        self.assertEqual(result["articles_checked"], 4)
+        self.assertEqual(result["article"]["url"], links[-1].url)
 
     def test_pasted_list_names_new_websites(self):
         rows = onboard.parse_document(["currency:", "https://example.com/markets/forex-news", "https://example.com/markets/forex-news"], [])
