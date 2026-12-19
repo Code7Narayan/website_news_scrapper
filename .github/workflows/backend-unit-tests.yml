@@ -32,5 +32,9 @@ jobs:
         working-directory: backend
         env:
           PYTHONPATH: .
+          APP_SECRET_KEY: ci-only-placeholder-key
+          DB_NAME: ci_placeholder
+          DB_USER: ci_placeholder
+          DB_PASSWORD: ci_placeholder
         run: |
           python -m pytest tests/test_automation_units.py tests/test_enhancements.py -q
