@@ -15,6 +15,7 @@ from app.automation.net import BrowserRenderer, Fetcher, FetchError
 from app.automation.textutil import canonical_url, clean_space
 
 MAX_DOCUMENT_BYTES = 2 * 1024 * 1024
+MAX_ARTICLE_PROBES = 10  # Skip a few inaccessible/thin stories before judging a source unusable.
 _MAX_XML_BYTES = 5 * 1024 * 1024
 _URL = re.compile(r"https?://[^\s<>\"'|]+")
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -59,7 +60,7 @@ def unique_id(name: str, taken: set) -> str:
 def check(source: sources.Source) -> dict:
     """Fetch the page and up to three of its newest articles. Nothing is stored."""
     result = {"reachable": False, "usable": False, "blocked": False, "kind": source.kind, "links": 0,
-              "article": None, "problem": ""}
+              "articles_checked": 0, "article": None, "problem": ""}
     try:
         with Fetcher(1) as fetcher, BrowserRenderer(fetcher, config.get_str("wf1_browser_channel")) as browser:
             page = fetcher.get(source.url)
@@ -71,21 +72,39 @@ def check(source: sources.Source) -> dict:
             ctx = workflow.Context(fetcher, browser, {})
             links = workflow.discover(ctx, probe)
             result.update(reachable=True, links=len(links))
-            for link in links[:3]:
+
+            # A few newest URLs can be premium, temporarily unavailable or too thin
+            # to extract. Probe more than three so one bad article does not reject
+            # an otherwise useful source. A 403 on an individual article is never
+            # retried with a different identity or treated as permission to bypass it.
+            best_article = None
+            last_problem = ""
+            for link in links[:MAX_ARTICLE_PROBES]:
+                result["articles_checked"] += 1
                 try:
                     article, verdict = workflow.fetch_article(ctx, probe, link)
                 except FetchError as exc:
-                    result.update(problem=str(exc)[:300], blocked=exc.blocked)
+                    last_problem = str(exc)[:300]
                     continue
-                problem = workflow.validate(article) if verdict.access == "free" else f"{verdict.access}: {verdict.reason}"
-                result["article"] = {
+
+                problem = (workflow.validate(article) if verdict.access == "free"
+                           else f"{verdict.access}: {verdict.reason}")
+                candidate = {
                     "url": article.url, "title": article.title, "summary": article.summary[:300],
                     "characters": len(article.text) if verdict.access == "free" else 0,
                     "image": bool(article.image_url), "access": verdict.access,
                 }
-                result.update(usable=problem is None, problem=problem or "", blocked=False)
+                if best_article is None or candidate["characters"] > best_article["characters"]:
+                    best_article = candidate
                 if problem is None:
+                    result.update(usable=True, problem="", article=candidate)
                     break
+                last_problem = str(problem)[:300]
+
+            if not result["usable"]:
+                result["article"] = best_article
+                result["problem"] = (last_problem or
+                                     f"No usable article found in the first {result['articles_checked']} candidates")
     except FetchError as exc:
         result.update(problem=str(exc)[:300], blocked=exc.blocked)
     except Exception as exc:
