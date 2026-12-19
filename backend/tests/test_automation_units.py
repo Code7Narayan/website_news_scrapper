@@ -327,6 +327,21 @@ class ConfigAndSourceTests(unittest.TestCase):
         self.assertEqual({s.id for s in defaults if s.enabled},
                          {"et-corporate-trends", "cnbctv18-market", "et-rupee", "cnbctv18-world"})
 
+    def test_load_adds_new_candidates_without_overwriting_saved_sources(self):
+        existing = sources.Source(id="custom", name="Custom source", url="https://custom.example.com/news",
+                                  kind="html", enabled=True, interval_minutes=30)
+        candidate = sources.Source(id="candidate", name="Candidate", url="https://candidate.example.com/news",
+                                   kind="html", enabled=False, note="Candidate source. test only.")
+        duplicate_url = sources.Source(id="same-url", name="Duplicate URL", url="https://custom.example.com/news/",
+                                        kind="html", enabled=False, note="Candidate source. duplicate.")
+        with patch("app.automation.sources._read", return_value=json.dumps([existing.to_dict()])), \\
+             patch("app.automation.sources.file_defaults", return_value=[candidate, duplicate_url]):
+            loaded = sources.load()
+        self.assertEqual([item.id for item in loaded], ["custom", "candidate"])
+        self.assertTrue(loaded[0].enabled)
+        self.assertEqual(loaded[0].interval_minutes, 30)
+        self.assertFalse(loaded[1].enabled)
+
     def test_bad_sources_rejected(self):
         for bad in ({"name": "x", "url": "javascript:alert(1)"}, {"name": "x", "url": "https://a.com", "link_pattern": "("}):
             with self.assertRaises(ValueError):
