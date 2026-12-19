@@ -400,6 +400,9 @@ class WebsiteOnboardingTests(unittest.TestCase):
                  for n in range(4)]
 
         class FakeFetcher:
+            def __init__(self, *args, **kwargs):
+                pass
+
             def __enter__(self):
                 return self
 
