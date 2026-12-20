@@ -237,7 +237,11 @@ def ingest(ctx: Context, source: sources.Source, link: Link, existing: Optional[
             record["access"] = {"status": "blocked", "reason": str(exc)[:200], "method": "http"}
         elif transient and attempts < config.get_int("wf1_max_attempts"):
             status = S.EXTRACT_RETRY
-            fields["next_retry_at"] = compute_next_retry(attempts, "extract")
+            retry_after = getattr(exc, "retry_after", None)
+            if retry_after:
+                fields["next_retry_at"] = datetime.utcnow() + timedelta(seconds=float(retry_after))
+            else:
+                fields["next_retry_at"] = compute_next_retry(attempts, "extract")
         else:
             status = S.EXTRACT_FAILED
         if not isinstance(exc, FetchError):
@@ -321,7 +325,11 @@ def _skip_unwanted(ctx: Context, source: sources.Source, links: list) -> list:
     return wanted
 
 
+_MAX_CONSECUTIVE_403 = 3
+
+
 def _poll(ctx: Context, only: Optional[list] = None) -> None:
+    prev_health = sources.health()
     health = {}
     per_source = config.get_int("wf1_max_new_per_source")
     checked = config.get_int("wf1_max_links_per_source")
@@ -329,10 +337,15 @@ def _poll(ctx: Context, only: Optional[list] = None) -> None:
     for position, source in enumerate(active):
         if _cancelled():
             break
+        prev_entry = prev_health.get(source.id, {})
+        if only is None and prev_entry.get("paused_403"):
+            logger.info("Skipping source '%s': paused after consecutive HTTP 403 responses", source.id)
+            continue
         runtime.heartbeat("polling", label=source.id)
         runtime.progress("Reading websites", position, len(active), source.name)
-        entry = {"checked_at": datetime.utcnow().isoformat(timespec="seconds") + "Z", "ok": True, "found": 0,
-                 "new": 0, "error": ""}
+        entry = {"checked_at": datetime.utcnow().isoformat(timespec="seconds") + "Z", "ok": True,
+                 "status": "ok", "found": 0, "new": 0, "error": "",
+                 "consecutive_403": 0, "paused_403": False}
         health[source.id] = entry
         try:
             links = discover(ctx, source)
@@ -355,9 +368,36 @@ def _poll(ctx: Context, only: Optional[list] = None) -> None:
                     entry["new"] += 1
                     ctx.summary["new"] += 1
         except Exception as exc:
-            entry.update(ok=False, error=str(exc)[:200])
+            is_blocked = bool(getattr(exc, "blocked", False))
+            status_code = getattr(exc, "status_code", None)
+            is_403 = status_code == 403 or (is_blocked and "403" in str(exc))
+            if is_403:
+                consecutive_403 = int(prev_entry.get("consecutive_403", 0)) + 1
+                paused = consecutive_403 >= _MAX_CONSECUTIVE_403
+                entry.update(
+                    ok=False,
+                    status="paused_403" if paused else "blocked_403",
+                    error=str(exc)[:200],
+                    consecutive_403=consecutive_403,
+                    paused_403=paused,
+                )
+            else:
+                entry.update(
+                    ok=False,
+                    status="blocked" if is_blocked else "error",
+                    error=str(exc)[:200],
+                    consecutive_403=0,
+                    paused_403=False,
+                )
             ctx.summary["source_errors"] += 1
-            store.log("WARNING", f"Source '{source.name}' failed: {exc}")
+            if entry.get("paused_403"):
+                store.log(
+                    "WARNING",
+                    f"Source '{source.name}' returned HTTP 403 {entry['consecutive_403']} consecutive times; "
+                    "automatic polling paused until manually checked.",
+                )
+            else:
+                store.log("WARNING", f"Source '{source.name}' failed: {exc}")
             if not isinstance(exc, FetchError):
                 logger.error(f"Source {source.id} crashed: {exc}", exc_info=True)
     runtime.progress("Reading websites", len(active), len(active), "")

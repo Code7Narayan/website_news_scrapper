@@ -548,5 +548,71 @@ class SafetyTests(unittest.TestCase):
         self.assertFalse(images.FILE_PATTERN.match("../.env"))
 
 
+class NetAndPollDiagnosticsTests(unittest.TestCase):
+    def test_retry_after_and_diag_headers(self):
+        from app.automation.net import _extract_diag_headers, _parse_retry_after
+
+        headers = {"Server": "cloudflare", "CF-Ray": "abc123", "Retry-After": "45", "X-Custom": "ignored"}
+        self.assertEqual(_parse_retry_after(headers), 45.0)
+        diag = _extract_diag_headers(headers)
+        self.assertEqual(diag, {"server": "cloudflare", "cf-ray": "abc123", "retry-after": "45"})
+
+    def test_docker_chromium_args_include_sandbox_and_shm(self):
+        from app.automation.net import _DOCKER_CHROMIUM_ARGS
+
+        self.assertIn("--no-sandbox", _DOCKER_CHROMIUM_ARGS)
+        self.assertIn("--disable-setuid-sandbox", _DOCKER_CHROMIUM_ARGS)
+        self.assertIn("--disable-dev-shm-usage", _DOCKER_CHROMIUM_ARGS)
+
+    def test_poll_pauses_after_consecutive_403_and_recovers_on_manual_check(self):
+        from unittest.mock import MagicMock
+        from app.automation import workflow
+
+        src = sources.Source(id="test-src", name="Test Source", url="https://example.com/news", kind="html", enabled=True)
+        recorded = []
+        health_state = {}
+
+        def fake_health():
+            return dict(health_state)
+
+        def fake_record(updates):
+            health_state.update(updates)
+            recorded.append(dict(updates))
+
+        ctx = MagicMock()
+        ctx.summary = {"found": 0, "new": 0, "source_errors": 0}
+
+        with patch("app.automation.workflow.sources.enabled", return_value=[src]), \
+             patch("app.automation.workflow.sources.health", side_effect=fake_health), \
+             patch("app.automation.workflow.sources.record_health", side_effect=fake_record), \
+             patch("app.automation.workflow.store.log"), \
+             patch("app.automation.workflow.runtime.heartbeat"), \
+             patch("app.automation.workflow.runtime.progress"), \
+             patch("app.automation.workflow.discover", side_effect=FetchError("HTTP 403 from example.com", blocked=True, status_code=403)):
+            for _ in range(3):
+                workflow._poll(ctx)
+            self.assertTrue(health_state["test-src"]["paused_403"])
+            self.assertEqual(health_state["test-src"]["status"], "paused_403")
+            self.assertEqual(health_state["test-src"]["consecutive_403"], 3)
+
+            # Next automatic poll skips the paused source
+            recorded.clear()
+            workflow._poll(ctx)
+            self.assertEqual(recorded[-1], {})
+
+        # Manual check (only=["test-src"]) still runs and resets health when it succeeds
+        with patch("app.automation.workflow.sources.enabled", return_value=[src]), \
+             patch("app.automation.workflow.sources.health", side_effect=fake_health), \
+             patch("app.automation.workflow.sources.record_health", side_effect=fake_record), \
+             patch("app.automation.workflow.store.known_keys", return_value=set()), \
+             patch("app.automation.workflow.runtime.heartbeat"), \
+             patch("app.automation.workflow.runtime.progress"), \
+             patch("app.automation.workflow.discover", return_value=[]):
+            workflow._poll(ctx, only=["test-src"])
+            self.assertFalse(health_state["test-src"]["paused_403"])
+            self.assertEqual(health_state["test-src"]["status"], "ok")
+            self.assertEqual(health_state["test-src"]["consecutive_403"], 0)
+
+
 if __name__ == "__main__":
     unittest.main()
