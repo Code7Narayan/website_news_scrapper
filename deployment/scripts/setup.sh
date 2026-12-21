@@ -51,6 +51,13 @@ if [ -d "$APP_DIR/whatsapp-service" ]; then
     chown -R www-data:www-data "$APP_DIR/whatsapp-service"
 fi
 
+if [ -d "$APP_DIR/scraper-service" ]; then
+    echo "▶ Installing Publisher Scraper Node.js dependencies..."
+    cd "$APP_DIR/scraper-service"
+    PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --omit=dev
+    chown -R www-data:www-data "$APP_DIR/scraper-service"
+fi
+
 echo "▶ Configuring environment..."
 if [ ! -f "$APP_DIR/backend/.env" ]; then
     cp "$APP_DIR/backend/.env.example" "$APP_DIR/backend/.env"

@@ -51,6 +51,13 @@ SETTINGS: dict[str, tuple] = {
     "wf1_max_attempts": ("3", "int", (1, 10), "Attempts before giving up"),
     "wf1_pending_expiry_hours": ("48", "int", (1, 720), "Expire unapproved items after (hours)"),
     "wf1_text_retention_days": ("14", "int", (1, 365), "Keep extracted source text (days)"),
+    "wf1_bs_scraper_enabled": ("true", "bool", None, "Business Standard Node.js scraper"),
+    "wf1_mc_scraper_enabled": ("true", "bool", None, "Moneycontrol Node.js scraper"),
+    "wf1_node_scraper_max_articles": ("10", "int", (1, 50), "Node.js scraper max articles per execution"),
+    "wf1_node_scraper_nav_timeout_ms": ("30000", "int", (5000, 120000), "Node.js scraper navigation timeout (ms)"),
+    "wf1_node_scraper_extract_timeout_ms": ("20000", "int", (5000, 120000), "Node.js scraper extraction timeout (ms)"),
+    "wf1_node_scraper_retry_count": ("2", "int", (0, 5), "Node.js scraper retry count"),
+    "wf1_node_scraper_browser_mode": ("headless", "choice", ("headless", "headed"), "Node.js scraper browser mode"),
 }
 
 

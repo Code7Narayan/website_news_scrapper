@@ -1,0 +1,17 @@
+{
+  "name": "nse-publisher-scraper-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dedicated Node.js + Playwright browser-based scraping service for Business Standard and Moneycontrol",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "express": "^4.21.2",
+    "playwright": "^1.50.0",
+    "robots-parser": "^3.0.1"
+  }
+}

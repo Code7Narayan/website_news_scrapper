@@ -20,3 +20,5 @@ run_server*.log
 whatsapp-service/node_modules/
 whatsapp-service/.wwebjs_auth/
 whatsapp-service/.wwebjs_cache/
+scraper-service/node_modules/
+scraper-service/.scraper_secret

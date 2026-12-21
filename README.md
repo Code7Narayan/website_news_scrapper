@@ -18,16 +18,33 @@ The database schema is unchanged: collected items live in `scraped_pdfs` with `w
 
 ## Run on your own computer
 
-`backend/.env` points at the **live** database, so do not use `python run.py` for local trials. Use the local launcher (start MySQL in XAMPP first):
+### Prerequisites
+
+* **Python 3.10+** (tested on Python 3.12)
+* **MySQL / MariaDB** running locally (for example, start **MySQL** in the XAMPP Control Panel)
+* **Node.js 18+** (only required if you run the optional `whatsapp-service`)
+
+### Install & run locally
+
+`backend/.env` points at the **live** database, so do not use `python run.py` for local trials. If `backend/.env` does not exist yet, copy `backend/.env.example` to `backend/.env` and fill in your values.
 
 ```powershell
 cd backend
 python -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
+.\.venv\Scripts\python -m playwright install chromium
 .\.venv\Scripts\python run_local.py
 ```
 
 It uses a separate local database `nseflow_local` (no stock list), keeps the scheduler off at first and serves http://127.0.0.1:8000/. On the first start it copies the active admin / editor logins (read-only, encrypted password only) from the `.env` database; run `run_local.py --copy-logins` after a password change. If you have an older local database (`LOCAL_DB_NAME`), its website categories are copied too. AI keys are still read from `.env`, so writing articles locally uses your real quota.
+
+### Optional: WhatsApp service
+
+```powershell
+cd whatsapp-service
+npm install
+npm start
+```
 
 ## Run against the live database
 

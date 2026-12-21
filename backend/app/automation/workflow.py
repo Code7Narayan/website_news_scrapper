@@ -22,7 +22,7 @@ from typing import Optional
 
 from app.ai.errors import explain
 from app.ai.provider import get_active_provider
-from app.automation import compare, config, entities, filters, images, paywall, publisher, quality, runtime, sources, store, writer
+from app.automation import compare, config, entities, filters, images, node_scraper, paywall, publisher, quality, runtime, sources, store, writer
 from app.automation.extract import (Article, Link, extract_article, looks_like_feed, parse_date, parse_feed, parse_listing,
                                     story_only)
 from app.automation.net import BrowserRenderer, Fetcher, FetchError
@@ -124,6 +124,9 @@ def _browser_first(source: sources.Source) -> bool:
 
 
 def discover(ctx: Context, source: sources.Source) -> list[Link]:
+    if node_scraper.is_node_scraper_source(source):
+        return node_scraper.discover(source)
+
     def links_from(page) -> list[Link]:
         if looks_like_feed(page.body):
             return parse_feed(page.body, page.url)
@@ -153,6 +156,13 @@ def _merge(article: Article, link: Link) -> Article:
 
 
 def fetch_article(ctx: Context, source: sources.Source, link: Link) -> tuple[Article, paywall.Verdict]:
+    if node_scraper.is_node_scraper_source(source):
+        article, verdict = node_scraper.fetch_article(source, link)
+        _merge(article, link)
+        if verdict.access == paywall.FREE:
+            article.text = story_only(article.text)
+        return article, verdict
+
     use_ai = config.get_bool("wf1_ai_paywall_check")
     article = None
     if _browser_first(source):

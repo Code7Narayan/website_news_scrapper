@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.api.automation_routes import media_router, router as automation_router
 from app.api.routes import router
-from app.automation import scheduler as news_scheduler
+from app.automation import node_scraper, scheduler as news_scheduler
 from app.distribution import engine as distribution_engine          # separate News Distribution Bot
 from app.distribution.routes import router as distribution_router
 from app.whatsapp_automation import worker as whatsapp_worker          # independent WhatsApp Channel Automation
@@ -44,6 +44,7 @@ async def lifespan(app: FastAPI):
     else:
         logger.info("Database connection OK")
 
+    node_scraper.start_service()
     news_scheduler.init()
     distribution_engine.init()
     whatsapp_worker.init()
@@ -51,6 +52,7 @@ async def lifespan(app: FastAPI):
     whatsapp_worker.shutdown()
     distribution_engine.shutdown()
     news_scheduler.shutdown()
+    node_scraper.stop_service()
     logger.info("News Automation shutdown complete")
 
 
