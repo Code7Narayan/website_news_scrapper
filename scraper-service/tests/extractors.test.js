@@ -182,12 +182,19 @@ test('robots.js distinguishes HTTP 403 access error from Disallow crawl restrict
       status: 403,
       text: async () => '<title>Access Denied</title>',
     });
-    const res403 = await checkRobots('https://www.business-standard.com/companies/news');
-    assert.equal(res403.allowed, false);
-    assert.equal(res403.errorType, 'robots_access_error');
-    assert.equal(res403.status, 'forbidden');
-    assert.equal(res403.statusCode, 403);
-    assert.equal(res403.transient, false);
+    const resBs403 = await checkRobots('https://www.business-standard.com/companies/news');
+    assert.equal(resBs403.allowed, false);
+    assert.equal(resBs403.errorType, 'robots_access_error');
+    assert.equal(resBs403.status, 'forbidden');
+    assert.equal(resBs403.statusCode, 403);
+    assert.equal(resBs403.transient, false);
+
+    const resMc403 = await checkRobots('https://www.moneycontrol.com/news/business/economy/');
+    assert.equal(resMc403.allowed, false);
+    assert.equal(resMc403.errorType, 'robots_access_error');
+    assert.equal(resMc403.status, 'forbidden');
+    assert.equal(resMc403.statusCode, 403);
+    assert.equal(resMc403.transient, false);
 
     clearRobotsCache();
     global.fetch = async () => ({

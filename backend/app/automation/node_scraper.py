@@ -205,8 +205,9 @@ def _raise_for_error(data: dict, default_msg: str) -> None:
         or status == "timeout"
         or error_type in ("network_error", "timeout", "browser_error")
     )
+    label = f"{error_type}:{status_code}" if status_code and error_type else (error_type or status or "error")
     raise FetchError(
-        f"[{status or error_type}] {message}",
+        f"[{label}] {message}",
         transient=transient and not blocked,
         blocked=blocked,
         status_code=status_code,

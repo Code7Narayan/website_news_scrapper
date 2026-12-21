@@ -118,6 +118,47 @@ class NodeScraperClientTests(unittest.TestCase):
         self.assertTrue(ctx3.exception.blocked)
         self.assertEqual(ctx3.exception.status_code, 403)
         self.assertFalse(ctx3.exception.transient)
+        self.assertIn("robots_access_error:403", str(ctx3.exception))
+
+        mc = sources.Source(id="mc-economy", name="MC Economy", url="https://www.moneycontrol.com/news/business/economy/", kind="html")
+        with patch.object(node_scraper, "_post", return_value={"ok": False, "status": "forbidden", "errorType": "robots_access_error", "statusCode": 403, "error": "robots.txt returned HTTP 403"}):
+            with self.assertRaises(FetchError) as ctx4:
+                node_scraper.discover(mc)
+        self.assertTrue(ctx4.exception.blocked)
+        self.assertEqual(ctx4.exception.status_code, 403)
+        self.assertIn("robots_access_error:403", str(ctx4.exception))
+
+    def test_poll_records_blocked_403_for_robots_access_error(self):
+        bs = sources.Source(id="bs-companies", name="BS", url="https://www.business-standard.com/companies/news", kind="html")
+        mc = sources.Source(id="mc-economy", name="MC", url="https://www.moneycontrol.com/news/business/economy/", kind="html")
+        recorded = {}
+
+        class FakeCtx:
+            summary = {"found": 0, "new": 0, "source_errors": 0}
+
+        def fake_discover(_ctx, source):
+            raise FetchError(
+                f"[robots_access_error:403] robots.txt returned HTTP 403 for {source.id}",
+                transient=False,
+                blocked=True,
+                status_code=403,
+            )
+
+        with patch.object(workflow.sources, "health", return_value={}), \
+                patch.object(workflow.sources, "enabled", return_value=[bs, mc]), \
+                patch.object(workflow.sources, "record_health", side_effect=lambda h: recorded.update(h)), \
+                patch.object(workflow.runtime, "heartbeat"), \
+                patch.object(workflow.runtime, "progress"), \
+                patch.object(workflow.store, "log"), \
+                patch.object(workflow, "discover", side_effect=fake_discover):
+            workflow._poll(FakeCtx())
+
+        self.assertEqual(recorded["bs-companies"]["status"], "blocked_403")
+        self.assertEqual(recorded["bs-companies"]["consecutive_403"], 1)
+        self.assertIn("robots_access_error:403", recorded["bs-companies"]["error"])
+        self.assertEqual(recorded["mc-economy"]["status"], "blocked_403")
+        self.assertEqual(recorded["mc-economy"]["consecutive_403"], 1)
+        self.assertIn("robots_access_error:403", recorded["mc-economy"]["error"])
 
     def test_timeout_maps_to_transient_fetch_error(self):
         src = sources.Source(id="mc-commodities", name="MC", url="https://www.moneycontrol.com/news/business/commodities/", kind="html")
