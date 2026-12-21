@@ -99,11 +99,18 @@ class NodeScraperClientTests(unittest.TestCase):
 
     def test_robots_and_access_denied_map_to_blocked_fetch_error(self):
         src = sources.Source(id="bs-companies", name="BS", url="https://www.business-standard.com/companies/news", kind="html")
-        with patch.object(node_scraper, "_post", return_value={"ok": False, "errorType": "robots_restricted", "error": "Disallowed by robots.txt"}):
+        with patch.object(node_scraper, "_post", return_value={"ok": False, "status": "blocked", "errorType": "robots_restricted", "error": "Disallowed by robots.txt"}):
             with self.assertRaises(FetchError) as ctx:
                 node_scraper.discover(src)
         self.assertTrue(ctx.exception.blocked)
         self.assertFalse(ctx.exception.transient)
+
+        with patch.object(node_scraper, "_post", return_value={"ok": False, "status": "forbidden", "errorType": "access_denied", "error": "HTTP 403"}):
+            with self.assertRaises(FetchError) as ctx2:
+                node_scraper.discover(src)
+        self.assertTrue(ctx2.exception.blocked)
+        self.assertEqual(ctx2.exception.status_code, 403)
+        self.assertFalse(ctx2.exception.transient)
 
     def test_timeout_maps_to_transient_fetch_error(self):
         src = sources.Source(id="mc-commodities", name="MC", url="https://www.moneycontrol.com/news/business/commodities/", kind="html")

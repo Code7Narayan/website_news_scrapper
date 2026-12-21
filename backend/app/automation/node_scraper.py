@@ -183,13 +183,18 @@ def _runtime_options() -> dict:
 
 
 def _raise_for_error(data: dict, default_msg: str) -> None:
+    status = str(data.get("status") or "").lower()
     error_type = data.get("errorType") or "network_error"
     message = data.get("error") or default_msg
-    status_code = data.get("statusCode")
-    blocked = error_type in ("access_denied", "robots_restricted")
-    transient = bool(data.get("transient")) or error_type in ("network_error", "timeout", "browser_error")
+    status_code = data.get("statusCode") or (403 if status == "forbidden" else None)
+    blocked = status in ("blocked", "forbidden") or error_type in ("access_denied", "robots_restricted")
+    transient = (
+        bool(data.get("transient"))
+        or status == "timeout"
+        or error_type in ("network_error", "timeout", "browser_error")
+    )
     raise FetchError(
-        f"[{error_type}] {message}",
+        f"[{status or error_type}] {message}",
         transient=transient and not blocked,
         blocked=blocked,
         status_code=status_code,

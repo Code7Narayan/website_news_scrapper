@@ -24,11 +24,11 @@ services:
       retries: 3
       start_period: 15s
 
-  newswriter:
+  nseflow:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: nse-newswriter
+    container_name: nseflow
     restart: unless-stopped
     depends_on:
       scraper-service:

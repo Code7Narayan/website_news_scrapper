@@ -34,12 +34,22 @@ function getAllCategories() {
 }
 
 function classifyError(err) {
+  const errorType = err.errorType || 'network_error';
+  const statusCode = err.statusCode || null;
   return {
-    errorType: err.errorType || 'network_error',
+    status: statusForError(errorType, statusCode),
+    errorType,
     message: String(err.message || err).slice(0, 400),
-    statusCode: err.statusCode || null,
+    statusCode,
     transient: Boolean(err.transient),
   };
+}
+
+function statusForError(errorType, statusCode) {
+  if (statusCode === 403 || statusCode === 401) return 'forbidden';
+  if (errorType === 'access_denied' || errorType === 'robots_restricted') return 'blocked';
+  if (errorType === 'timeout') return 'timeout';
+  return 'error';
 }
 
 async function withRetries(fn, retryCount, label) {
@@ -75,6 +85,7 @@ class ScraperOrchestrator {
     if (!extractor) {
       return {
         ok: false,
+        status: 'blocked',
         errorType: 'invalid_article',
         error: 'Unsupported publisher (only business-standard and moneycontrol are supported)',
         links: [],
@@ -93,9 +104,11 @@ class ScraperOrchestrator {
 
     const robots = await checkRobots(targetUrl);
     if (!robots.allowed) {
+      const errorType = robots.errorType || 'robots_restricted';
       return {
         ok: false,
-        errorType: robots.errorType || 'robots_restricted',
+        status: statusForError(errorType, null),
+        errorType,
         error: robots.reason,
         transient: Boolean(robots.transient),
         links: [],
@@ -131,6 +144,7 @@ class ScraperOrchestrator {
 
       return {
         ok: true,
+        status: 'success',
         publisher: extractor.PUBLISHER,
         url: page.url,
         totalFound: links.length,
@@ -140,6 +154,7 @@ class ScraperOrchestrator {
       const info = classifyError(err);
       return {
         ok: false,
+        status: info.status,
         publisher: extractor.PUBLISHER,
         url: targetUrl,
         errorType: info.errorType,
@@ -180,9 +195,11 @@ class ScraperOrchestrator {
 
     const robots = await checkRobots(params.url);
     if (!robots.allowed) {
+      const errorType = robots.errorType || 'robots_restricted';
       return {
         ok: false,
-        errorType: robots.errorType || 'robots_restricted',
+        status: statusForError(errorType, null),
+        errorType,
         error: robots.reason,
         transient: Boolean(robots.transient),
         article: null,
@@ -210,6 +227,7 @@ class ScraperOrchestrator {
       if (article.access && article.access.status === 'blocked') {
         return {
           ok: false,
+          status: 'forbidden',
           errorType: 'access_denied',
           error: article.access.reason,
           statusCode: 403,
@@ -222,6 +240,7 @@ class ScraperOrchestrator {
         // Return the partial/paywalled metadata so Python pipeline can record S.RESTRICTED cleanly
         return {
           ok: true,
+          status: 'blocked',
           restricted: true,
           article,
         };
@@ -231,6 +250,7 @@ class ScraperOrchestrator {
       if (problem) {
         return {
           ok: false,
+          status: 'error',
           errorType: problem.errorType,
           error: problem.reason,
           transient: false,
@@ -240,6 +260,7 @@ class ScraperOrchestrator {
 
       return {
         ok: true,
+        status: 'success',
         restricted: false,
         article,
       };
@@ -247,6 +268,7 @@ class ScraperOrchestrator {
       const info = classifyError(err);
       return {
         ok: false,
+        status: info.status,
         publisher: extractor.PUBLISHER,
         url: params.url,
         errorType: info.errorType,
