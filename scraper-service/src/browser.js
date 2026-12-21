@@ -6,6 +6,30 @@ const net = require('net');
 const config = require('./config');
 const logger = require('./logger');
 
+const DIAG_HEADERS = [
+  'server',
+  'cf-ray',
+  'cf-mitigated',
+  'x-cache',
+  'x-akamai-request-id',
+  'x-sucuri-id',
+  'via',
+  'retry-after',
+  'content-type',
+  'location',
+  'www-authenticate',
+];
+
+function extractDiagHeaders(headers) {
+  const out = {};
+  for (const name of DIAG_HEADERS) {
+    if (headers && headers[name]) {
+      out[name] = String(headers[name]).slice(0, 200);
+    }
+  }
+  return out;
+}
+
 const CHROMIUM_ARGS = [
   '--no-sandbox',
   '--disable-setuid-sandbox',
@@ -192,12 +216,15 @@ class BrowserManager {
     const browser = await this.ensureBrowser(browserMode);
     let context = null;
     try {
-      context = await browser.newContext({
-        userAgent: config.userAgent,
+      const contextOptions = {
         locale: 'en-IN',
         timezoneId: 'Asia/Kolkata',
         viewport: { width: 1366, height: 768 },
-      });
+      };
+      if (config.userAgent) {
+        contextOptions.userAgent = config.userAgent;
+      }
+      context = await browser.newContext(contextOptions);
 
       await context.route('**/*', async (route) => {
         const req = route.request();
@@ -224,6 +251,22 @@ class BrowserManager {
 
       const status = response ? response.status() : 0;
       const headers = response ? response.headers() : {};
+
+      if (status >= 400) {
+        const diagHeaders = extractDiagHeaders(headers);
+        let bodySnippet = '';
+        try {
+          const rawText = await page.evaluate(() => (document.body ? document.body.innerText : '') || document.title || '');
+          bodySnippet = String(rawText).replace(/\s+/g, ' ').trim().slice(0, 300);
+        } catch (_) {}
+        logger.warn('HTTP error in browser navigation', {
+          status,
+          requestedUrl: url.slice(0, 240),
+          finalUrl: (page.url() || url).slice(0, 240),
+          headers: diagHeaders,
+          bodySnippet,
+        });
+      }
 
       if (status === 401 || status === 402 || status === 403 || status === 451) {
         const err = new Error(`HTTP ${status} access denied by ${hostname}`);

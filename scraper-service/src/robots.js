@@ -37,7 +37,7 @@ async function checkRobots(targetUrl) {
         redirect: 'follow',
         signal: controller.signal,
         headers: {
-          'User-Agent': config.userAgent,
+          'User-Agent': config.userAgent || `Mozilla/5.0 (compatible; ${config.robotsToken}/2.0; news-monitor)`,
           Accept: 'text/plain,*/*;q=0.8',
         },
       });

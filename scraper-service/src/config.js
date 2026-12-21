@@ -66,9 +66,7 @@ const config = {
   requestDelayMs: intEnv('SCRAPER_REQUEST_DELAY_MS', 2000, 0, 30000),
   maxPageBytes: intEnv('SCRAPER_MAX_PAGE_BYTES', 8 * 1024 * 1024, 1024 * 1024, 25 * 1024 * 1024),
   respectRobots: boolEnv('SCRAPER_RESPECT_ROBOTS', true),
-  userAgent:
-    process.env.SCRAPER_USER_AGENT ||
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+  userAgent: process.env.SCRAPER_USER_AGENT || '',
   robotsToken: process.env.SCRAPER_ROBOTS_TOKEN || 'NSEFlowBot',
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || '',
   allowPrivateHosts: boolEnv('SCRAPER_ALLOW_PRIVATE_HOSTS', false),
