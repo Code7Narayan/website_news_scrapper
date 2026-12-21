@@ -96,11 +96,19 @@ def health() -> dict:
         return {"ok": False, "url": _BASE_URL, "error": str(exc)[:200]}
 
 
+def _is_remote_service_url(url: str) -> bool:
+    host = (urlsplit(url).hostname or "").lower()
+    return bool(host) and host not in ("127.0.0.1", "localhost", "::1")
+
+
 def start_service() -> bool:
     """Start the local Node.js scraper-service subprocess if not already running."""
     global _proc
     if is_service_alive():
         return True
+    if _is_remote_service_url(_BASE_URL):
+        logger.debug("Skipping local scraper-service autostart because SCRAPER_SERVICE_URL=%s is external", _BASE_URL)
+        return False
     if os.environ.get("SCRAPER_AUTO_START_SERVICE", "true").lower() in ("false", "0", "no"):
         return False
 

@@ -135,3 +135,10 @@ class NodeScraperClientTests(unittest.TestCase):
             mock_node.assert_called_once()
 
         self.assertFalse(node_scraper.is_node_scraper_source(et))
+
+    def test_remote_service_url_never_spawns_local_subprocess(self):
+        with patch.object(node_scraper, "_BASE_URL", "http://scraper-service:3200"), \
+                patch.object(node_scraper, "is_service_alive", return_value=False), \
+                patch.object(node_scraper.subprocess, "Popen") as mock_popen:
+            self.assertFalse(node_scraper.start_service())
+            mock_popen.assert_not_called()

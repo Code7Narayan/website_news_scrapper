@@ -1,0 +1,4 @@
+node_modules/
+.scraper_secret
+.env
+tests/
