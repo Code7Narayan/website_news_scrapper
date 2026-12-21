@@ -112,6 +112,13 @@ class NodeScraperClientTests(unittest.TestCase):
         self.assertEqual(ctx2.exception.status_code, 403)
         self.assertFalse(ctx2.exception.transient)
 
+        with patch.object(node_scraper, "_post", return_value={"ok": False, "status": "forbidden", "errorType": "robots_access_error", "statusCode": 403, "error": "robots.txt returned HTTP 403"}):
+            with self.assertRaises(FetchError) as ctx3:
+                node_scraper.discover(src)
+        self.assertTrue(ctx3.exception.blocked)
+        self.assertEqual(ctx3.exception.status_code, 403)
+        self.assertFalse(ctx3.exception.transient)
+
     def test_timeout_maps_to_transient_fetch_error(self):
         src = sources.Source(id="mc-commodities", name="MC", url="https://www.moneycontrol.com/news/business/commodities/", kind="html")
         with patch.object(node_scraper, "_post", return_value={"ok": False, "errorType": "timeout", "error": "Navigation timeout", "transient": True}):

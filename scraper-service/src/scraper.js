@@ -107,9 +107,10 @@ class ScraperOrchestrator {
       const errorType = robots.errorType || 'robots_restricted';
       return {
         ok: false,
-        status: statusForError(errorType, null),
+        status: robots.status || statusForError(errorType, robots.statusCode || null),
         errorType,
         error: robots.reason,
+        statusCode: robots.statusCode || null,
         transient: Boolean(robots.transient),
         links: [],
       };
@@ -198,9 +199,10 @@ class ScraperOrchestrator {
       const errorType = robots.errorType || 'robots_restricted';
       return {
         ok: false,
-        status: statusForError(errorType, null),
+        status: robots.status || statusForError(errorType, robots.statusCode || null),
         errorType,
         error: robots.reason,
+        statusCode: robots.statusCode || null,
         transient: Boolean(robots.transient),
         article: null,
       };

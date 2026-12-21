@@ -43,20 +43,47 @@ async function checkRobots(targetUrl) {
       });
       clearTimeout(timer);
 
-      if (res.status === 401 || res.status === 403 || res.status >= 500) {
-        logger.warn('robots.txt returned restrictive or server error status', {
+      if (res.status === 401 || res.status === 403) {
+        logger.warn('robots.txt access refused by publisher/CDN', {
           robotsUrl,
           status: res.status,
         });
-        const parser = robotsParser(robotsUrl, 'User-agent: *\nDisallow: /\n');
-        entry = { parser, fetchedAt: now, status: res.status };
+        entry = {
+          parser: null,
+          accessError: {
+            errorType: 'robots_access_error',
+            status: 'forbidden',
+            statusCode: res.status,
+            reason: `robots.txt returned HTTP ${res.status} (access refused by publisher/CDN at ${robotsUrl})`,
+            transient: false,
+          },
+          fetchedAt: now,
+          status: res.status,
+        };
+      } else if (res.status >= 500) {
+        logger.warn('robots.txt returned server error status', {
+          robotsUrl,
+          status: res.status,
+        });
+        entry = {
+          parser: null,
+          accessError: {
+            errorType: 'robots_access_error',
+            status: 'error',
+            statusCode: res.status,
+            reason: `robots.txt returned HTTP ${res.status} from ${robotsUrl}`,
+            transient: true,
+          },
+          fetchedAt: now,
+          status: res.status,
+        };
       } else if (res.status >= 400) {
         // 404 or 410 means no robots.txt restrictions
-        entry = { parser: null, fetchedAt: now, status: res.status };
+        entry = { parser: null, accessError: null, fetchedAt: now, status: res.status };
       } else {
         const body = await res.text();
         const parser = robotsParser(robotsUrl, body);
-        entry = { parser, fetchedAt: now, status: res.status };
+        entry = { parser, accessError: null, fetchedAt: now, status: res.status };
       }
       cache.set(origin, entry);
     } catch (err) {
@@ -64,10 +91,19 @@ async function checkRobots(targetUrl) {
       return {
         allowed: false,
         reason: `robots.txt unreachable for ${parsed.hostname}: ${err.message}`,
-        errorType: 'network_error',
+        errorType: 'robots_access_error',
+        status: 'error',
+        statusCode: null,
         transient: true,
       };
     }
+  }
+
+  if (entry.accessError) {
+    return {
+      allowed: false,
+      ...entry.accessError,
+    };
   }
 
   if (!entry.parser) {
@@ -83,6 +119,8 @@ async function checkRobots(targetUrl) {
       allowed: false,
       reason: `Disallowed by robots.txt (${robotsUrl})`,
       errorType: 'robots_restricted',
+      status: 'blocked',
+      statusCode: null,
       transient: false,
     };
   }

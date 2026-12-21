@@ -195,7 +195,11 @@ def _raise_for_error(data: dict, default_msg: str) -> None:
     error_type = data.get("errorType") or "network_error"
     message = data.get("error") or default_msg
     status_code = data.get("statusCode") or (403 if status == "forbidden" else None)
-    blocked = status in ("blocked", "forbidden") or error_type in ("access_denied", "robots_restricted")
+    blocked = (
+        status in ("blocked", "forbidden")
+        or status_code in (401, 403, 451)
+        or error_type in ("access_denied", "robots_restricted")
+    )
     transient = (
         bool(data.get("transient"))
         or status == "timeout"

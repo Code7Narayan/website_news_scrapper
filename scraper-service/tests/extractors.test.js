@@ -168,3 +168,41 @@ test('ScraperOrchestrator handles duplicates, retries, and error classification'
     origConfig.respectRobots = prevRobots;
   }
 });
+
+test('robots.js distinguishes HTTP 403 access error from Disallow crawl restriction', async () => {
+  const { checkRobots, clearRobotsCache } = require('../src/robots');
+  const origFetch = global.fetch;
+  const origConfig = require('../src/config');
+  const prevRobots = origConfig.respectRobots;
+  origConfig.respectRobots = true;
+
+  try {
+    clearRobotsCache();
+    global.fetch = async () => ({
+      status: 403,
+      text: async () => '<title>Access Denied</title>',
+    });
+    const res403 = await checkRobots('https://www.business-standard.com/companies/news');
+    assert.equal(res403.allowed, false);
+    assert.equal(res403.errorType, 'robots_access_error');
+    assert.equal(res403.status, 'forbidden');
+    assert.equal(res403.statusCode, 403);
+    assert.equal(res403.transient, false);
+
+    clearRobotsCache();
+    global.fetch = async () => ({
+      status: 200,
+      text: async () => 'User-agent: *\nDisallow: /companies/\n',
+    });
+    const resDisallow = await checkRobots('https://www.business-standard.com/companies/news');
+    assert.equal(resDisallow.allowed, false);
+    assert.equal(resDisallow.errorType, 'robots_restricted');
+    assert.equal(resDisallow.status, 'blocked');
+    assert.equal(resDisallow.statusCode, null);
+    assert.equal(resDisallow.transient, false);
+  } finally {
+    global.fetch = origFetch;
+    origConfig.respectRobots = prevRobots;
+    clearRobotsCache();
+  }
+});
