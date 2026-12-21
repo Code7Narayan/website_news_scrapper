@@ -17,8 +17,41 @@ app.use(express.json({ limit: '2mb' }));
 app.use((req, res, next) => {
   if (req.path === '/health') return next();
   if (config.secret && req.get('X-Internal-Secret') !== config.secret) {
-    return res.status(401).json({ ok: false, error: 'Unauthorized internal request' });
+    logger.warn('Rejected unauthorized internal request', { path: req.path, ip: req.ip });
+    return res.status(401).json({ ok: false, status: 'forbidden', error: 'Unauthorized internal request' });
   }
+  return next();
+});
+
+// Structured request/response logging for scrape and control endpoints
+app.use((req, res, next) => {
+  if (req.path === '/health') return next();
+  const reqStarted = Date.now();
+  const body = req.body || {};
+  logger.info('Incoming request', {
+    method: req.method,
+    path: req.path,
+    publisher: body.publisher || null,
+    categoryId: body.categoryId || null,
+    url: body.url ? String(body.url).slice(0, 200) : null,
+  });
+
+  const origJson = res.json.bind(res);
+  res.json = (payload) => {
+    const p = payload && typeof payload === 'object' ? payload : {};
+    logger.info('Outgoing response', {
+      method: req.method,
+      path: req.path,
+      httpStatus: res.statusCode,
+      ok: Boolean(p.ok),
+      status: p.status || (p.ok ? 'success' : 'error'),
+      errorType: p.errorType || null,
+      linksCount: Array.isArray(p.links) ? p.links.length : undefined,
+      textLen: p.article && typeof p.article.text === 'string' ? p.article.text.length : undefined,
+      durationMs: Date.now() - reqStarted,
+    });
+    return origJson(payload);
+  };
   return next();
 });
 

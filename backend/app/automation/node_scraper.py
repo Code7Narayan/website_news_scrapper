@@ -142,7 +142,7 @@ def start_service() -> bool:
         log_handle.close()
         for _ in range(20):
             if is_service_alive():
-                logger.info("Node.js scraper-service started on %s", _BASE_URL)
+                logger.info(f"Node.js scraper-service started on {_BASE_URL}")
                 return True
             time.sleep(0.25)
         logger.warning("Node.js scraper-service did not respond to /health in time")
@@ -212,16 +212,31 @@ def _raise_for_error(data: dict, default_msg: str) -> None:
 def _post(path: str, payload: dict, timeout_sec: float) -> dict:
     if not is_service_alive() and not start_service():
         raise FetchError("Node.js scraper service is not running", transient=True)
+    target_url = f"{_BASE_URL}{path}"
+    started = time.monotonic()
+    logger.info(
+        f"Node scraper request | endpoint={target_url} publisher={payload.get('publisher', '')} "
+        f"category={payload.get('categoryId', '')} target={str(payload.get('url', ''))[:200]}"
+    )
     try:
-        r = requests.post(f"{_BASE_URL}{path}", headers=_headers(), json=payload, timeout=timeout_sec)
+        r = requests.post(target_url, headers=_headers(), json=payload, timeout=timeout_sec)
         if r.status_code == 401:
+            logger.warning(f"Node scraper response | endpoint={target_url} http_status=401")
             raise FetchError("Unauthorized request to Node.js scraper service", transient=False)
         data = r.json()
+        elapsed_ms = int((time.monotonic() - started) * 1000)
+        logger.info(
+            f"Node scraper response | endpoint={target_url} http_status={r.status_code} "
+            f"ok={data.get('ok')} status={data.get('status', '')} "
+            f"error_type={data.get('errorType', '')} ms={elapsed_ms}"
+        )
     except FetchError:
         raise
     except requests.Timeout as exc:
+        logger.warning(f"Node scraper timeout | endpoint={target_url} error={exc}")
         raise FetchError(f"Node.js scraper service timed out: {exc}", transient=True)
     except Exception as exc:
+        logger.warning(f"Node scraper request failed | endpoint={target_url} error={exc}")
         raise FetchError(f"Node.js scraper service request failed: {exc}", transient=True)
     return data
 
