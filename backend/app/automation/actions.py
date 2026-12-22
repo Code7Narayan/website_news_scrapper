@@ -3,8 +3,9 @@
 from pathlib import Path
 
 from app.ai.errors import explain
-from app.automation import entities, images, publisher, store
+from app.automation import categories, entities, images, publisher, store
 from app.automation.store import S
+from app.services.news_service import NewsService
 
 
 class ActionError(Exception):
@@ -157,3 +158,70 @@ def set_mapping(item_id: int, primary: str, related: list, sector: str, who: str
     store.save(item_id, store.note(record, f"stock mapping changed by {who}"),
                symbol=(mapping.primary or {}).get("symbol") or None)
     return result
+
+
+def set_categories(item_id: int, selections: list[dict], who: str) -> dict:
+    """Validate and save multiple (category, subcategory) assignments on an item."""
+    item = _load(item_id)
+    if item.status == S.PROCESSING:
+        raise ActionError("Item is being processed; try again in a moment")
+    if not selections:
+        raise ActionError("Select at least one category")
+    taxonomy = categories.load_taxonomy()
+    if not taxonomy:
+        raise ActionError("No active categories found in database")
+
+    resolved: list[categories.CategoryAssignment] = []
+    for idx, entry in enumerate(selections):
+        cat_id = entry.get("category_id")
+        cat_name = str(entry.get("category") or "").strip()
+        sub = str(entry.get("subcategory") or "").strip()
+        sub_id = entry.get("sub_category_id")
+        is_primary = bool(entry.get("is_primary", idx == 0))
+        a = categories.resolve_assignment(
+            taxonomy,
+            category_id=int(cat_id) if cat_id is not None else None,
+            category_name=cat_name,
+            subcategory=sub,
+            sub_category_id=int(sub_id) if sub_id is not None else None,
+            is_primary=is_primary,
+            source="manual",
+        )
+        if a is None:
+            raise ActionError(f"Invalid category assignment: {cat_id or cat_name}")
+        resolved.append(a)
+
+    assignments = categories.deduplicate_assignments(resolved)
+    record = item.record
+    serialized = [a.to_dict() for a in assignments]
+    record["categories"] = record["manual_categories"] = serialized
+    record["classification_status"] = "manual"
+    record["classification_error"] = ""
+    record["classification_method"] = "manual"
+
+    applied_to_website = False
+    upload = record.get("upload")
+    if upload:
+        saved = NewsService.save_category_assignments(
+            assignments,
+            news_id=upload.get("news_id"),
+            article_id=upload.get("article_id"),
+            replace=True,
+            classification_status="manual",
+            classification_error="",
+        )
+        primary = next((a for a in saved if a["is_primary"]), saved[0] if saved else None)
+        upload["categories"] = saved
+        upload["classification_status"] = "manual"
+        upload["classification_error"] = ""
+        upload["category_method"] = "manual"
+        if primary:
+            upload["category_id"] = primary["category_id"]
+            upload["category"] = primary["label"]
+            upload["subcategory"] = primary["subcategory"]
+        applied_to_website = True
+
+    labels = ", ".join(a.label for a in assignments)
+    store.save(item_id, store.note(record, f"categories updated by {who}: {labels}"))
+    store.log("INFO", f"categories updated by {who}: {labels}", item_id)
+    return {"categories": serialized, "applied_to_website": applied_to_website}

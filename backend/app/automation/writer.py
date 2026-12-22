@@ -8,7 +8,7 @@ figures run on the article; a rejected draft is asked for once more. The grade i
 derived from the score here, never decided by the AI.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 from app.ai.article_generator import ArticleGenerator
@@ -51,9 +51,11 @@ class Analysis:
     stock: str               # company name as the AI gave it, "" when none
     sector: str
     legal_review: bool       # task 5 answered "Yes"
+    categories: list = field(default_factory=list)
 
     def record(self) -> dict:
-        return {"score": self.score, "grade": self.grade, "category": self.category, "stock": self.stock,
+        return {"score": self.score, "grade": self.grade, "category": self.category,
+                "categories": self.categories, "stock": self.stock,
                 "sector": self.sector, "article_type": "Yes" if self.legal_review else "No"}
 
 
@@ -97,7 +99,7 @@ def analyse(title: str, summary: str, text: str, max_overlap_percent: int, compa
             draft = Draft(result.article_title, result.article_summary, result.article_body,
                           result.category, result.model_used, tokens, elapsed, round(overlap, 3))
             return Analysis(draft, result.score, score_to_grade(result.score), result.category,
-                            result.stock, result.sector, bool(result.article_type))
+                            result.stock, result.sector, bool(result.article_type), list(result.categories or []))
         instruction = "Your previous draft was rejected: " + "; ".join(issues) + "."
         logger.info(f"Rewrite rejected, retrying once: {'; '.join(issues)}")
     raise WriteError("Rewrite failed originality/accuracy checks: " + "; ".join(issues))

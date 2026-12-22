@@ -348,6 +348,46 @@ def destination_user(listed: str, title: str, summary: str, body: str, hint: str
             f"Opening: {(body or '')[:700]}\nFound on a page listed under: {hint or 'unknown'}")
 
 
+# multi-category & multi-subcategory classification against the live database taxonomy
+MULTI_CATEGORY_SYSTEM = (
+    "You are a financial news editor classifying an article into ALL relevant categories and subcategories "
+    "from the provided website taxonomy.\n"
+    "Rules:\n"
+    "1. Analyze the full content: headline, summary, article body, and mentioned entities/institutions.\n"
+    "2. Distinguish Indian news (India Market / India / Indian Economy / RBI / SEBI / NSE / BSE / Indian companies) "
+    "from international news (Global / US / Fed / Europe / China / foreign companies).\n"
+    "3. Select EVERY genuinely relevant (category, subcategory) pair from the provided taxonomy. "
+    "Do NOT force a single category when multiple topics apply (e.g. RBI monetary policy affecting Indian stocks "
+    "belongs to both Banking/Economy and Market). Do NOT add unrelated categories.\n"
+    "4. Only use category and subcategory names that exist in the provided taxonomy. Never invent new ones.\n"
+    "5. Do NOT fall back to Global if the article is about India or if you are uncertain; if uncertain, return an empty list.\n"
+    "6. Use the source hint only as supporting context, never as the sole classification signal.\n"
+    + _JSON_ONLY + '{"assignments": [{"category": "<exact category>", "subcategory": "<exact subcategory or empty string>", "primary": true|false}]}'
+)
+
+
+def multi_category_user(taxonomy_text: str, title: str, summary: str, body: str,
+                        source_name: str = "", source_url: str = "", hint: str = "",
+                        companies: Iterable[str] = ()) -> str:
+    listed = ", ".join(c for c in companies if c)
+    parts = [
+        f"Available Taxonomy:\n{taxonomy_text}",
+        f"Headline: {title}",
+        f"Summary: {(summary or '')[:600]}",
+        f"Article Body:\n{truncate(body or '', max_chars=2500)}",
+    ]
+    meta = []
+    if source_name:
+        meta.append(f"Source: {source_name}")
+    if hint:
+        meta.append(f"Section hint: {hint}")
+    if listed:
+        meta.append(f"Companies: {listed}")
+    if meta:
+        parts.append("Supporting Context: " + " | ".join(meta))
+    return "\n\n".join(parts)
+
+
 # ══════════════════════════════════════════════════════════════════════
 # 6. Image
 # ══════════════════════════════════════════════════════════════════════
@@ -449,6 +489,7 @@ TASKS = {
     "same_story": "SAME_EVENT_SYSTEM",
     "stock_confirmation": "ENTITY_SYSTEM",
     "website_section": "DESTINATION_SYSTEM",
+    "multi_category": "MULTI_CATEGORY_SYSTEM",
     "image": "image_prompt",
     "image_director": "IMAGE_DIRECTOR_SYSTEM",
 }

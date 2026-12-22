@@ -301,3 +301,31 @@ class AdminSession(Base):
         Index("ix_admin_sessions_token", "session_token"),
         Index("ix_admin_sessions_expires", "expires_at"),
     )
+
+
+# ──────────────────────────────────────────────────────────────────────
+# NEW: news_category_assignments – multi-category & multi-subcategory mapping
+# ──────────────────────────────────────────────────────────────────────
+class NewsCategoryAssignment(Base):
+    __tablename__ = "news_category_assignments"
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    news_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    article_id: Mapped[Optional[int]] = mapped_column(
+        BigInteger, ForeignKey("auto_generated_news.id", ondelete="CASCADE"), nullable=True
+    )
+    category_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    subcategory: Mapped[str] = mapped_column(String(100), default="", nullable=False)
+    sub_category_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    assignment_source: Mapped[str] = mapped_column(String(50), default="auto", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=func.now(), nullable=False)
+
+    __table_args__ = (
+        Index("ix_nca_news_id", "news_id"),
+        Index("ix_nca_article_id", "article_id"),
+        Index("ix_nca_category_id", "category_id"),
+        Index("ix_nca_sub_category_id", "sub_category_id"),
+        UniqueConstraint("news_id", "category_id", "subcategory", name="uq_nca_news_cat_sub"),
+        UniqueConstraint("article_id", "category_id", "subcategory", name="uq_nca_article_cat_sub"),
+    )

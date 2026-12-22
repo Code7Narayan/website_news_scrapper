@@ -7,7 +7,7 @@ import html
 import json
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 
 from app.ai import prompts
@@ -103,6 +103,7 @@ class ArticleResult:
     # answers of the combined request (tasks 2-5); empty for filings
     score: Optional[int] = None
     category: str = ""
+    categories: list = field(default_factory=list)
     stock: str = ""
     sector: str = ""
     article_type: Optional[bool] = None      # True = "Yes" (investigative / analysis / advice)
@@ -595,12 +596,24 @@ class ArticleGenerator:
             return cls._clean_text(cls._flat(value) if flat else value, single_line=single)
 
         kind = str(data.get("article type", data.get("article_type", ""))).strip().lower()
+        raw_cats = data.get("categories")
+        parsed_cats = []
+        if isinstance(raw_cats, list):
+            for entry in raw_cats:
+                if isinstance(entry, dict):
+                    c = str(entry.get("category") or "").strip()
+                    sc = str(entry.get("subcategory") or "").strip()
+                    if c:
+                        parsed_cats.append({"category": c, "subcategory": sc})
+                elif isinstance(entry, str) and entry.strip():
+                    parsed_cats.append({"category": entry.strip(), "subcategory": ""})
         result = ArticleResult(
             article_title=text_of("article_title", True),
             article_summary=text_of("article_summary", True),
             article_body=text_of("article_body", flat),
             score=cls._as_score(data.get("score")) if flat else None,
             category=str(data.get("category") or "").strip() if flat else "",
+            categories=parsed_cats if flat else [],
             stock=cls._clean_text(str(data.get("stock") or ""), single_line=True) if flat else "",
             sector=cls._clean_text(str(data.get("sector") or ""), single_line=True) if flat else "",
             article_type=(True if kind.startswith("yes") else False if kind.startswith("no") else None) if flat else None,

@@ -387,6 +387,10 @@
   function newsRow(i) {
     const stocks = (i.stocks || []).slice(0, 4).map((s) => `<span class="chip stock">${h(s)}</span>`).join('');
     const written = Boolean(i.rewritten_title);
+    const catList = Array.isArray(i.categories) && i.categories.length
+      ? i.categories
+      : (i.category ? [{ label: i.category, is_primary: true }] : []);
+    const catChips = catList.map((c) => `<span class="chip cat${c.is_primary ? ' primary-cat' : ''}" title="${h(i.category_method ? `Placed by ${i.category_method}` : 'Section')}">${h(c.label || (c.subcategory ? `${c.category} › ${c.subcategory}` : c.category))}</span>`).join('');
     return `<article class="news-row${selected.has(i.id) ? ' picked' : ''}">
       <input type="checkbox" class="pick-news" value="${i.id}" aria-label="Select this news" ${selected.has(i.id) ? 'checked' : ''}>
       <button class="news-thumb-btn" data-open="${i.id}" aria-label="Open">${newsThumb(i)}</button>
@@ -394,7 +398,8 @@
         <button class="link news-title" data-open="${i.id}">${h(i.rewritten_title || i.title)}</button>
         <p class="news-summary">${written ? h(cut(i.summary, 230)) : '<span class="muted">The article has not been written yet. Source headline shown.</span>'}</p>
         <div class="news-meta">
-          ${i.category ? `<span class="chip cat" title="${h(i.category_method ? `Placed by ${i.category_method}` : 'Section')}">${h(i.category)}</span>` : ''}
+          ${catChips}
+          ${i.classification_status === 'uncertain' ? '<span class="chip warn" title="Classification needs review">Needs review</span>' : ''}
           ${i.ai_category ? `<span class="chip ai" title="Category chosen by the AI">${h(i.ai_category)}</span>` : ''}
           ${stocks}${i.sector ? `<span class="chip">${h(i.sector)}</span>` : ''}
           <span class="muted">${h(i.source_name)} · ${when(i.updated_at)}</span>
@@ -511,11 +516,29 @@
     return list.map(([a, label, kind]) => (a === 'delete' ? `<button class="btn small danger" data-delete="${i.id}">Delete</button>` : `<button class="btn small ${kind}" data-act="${a}" data-id="${i.id}">${label}</button>`)).join('');
   }
 
+  let taxonomyCache = null;
+  async function loadTaxonomy() {
+    if (!taxonomyCache) taxonomyCache = await get('/taxonomy');
+    return taxonomyCache || { categories: [], subcategories: [] };
+  }
+
   async function openItem(id) {
-    const i = await get(`/items/${id}`);
+    const [i, tax] = await Promise.all([get(`/items/${id}`), loadTaxonomy()]);
     if (!i) return;
     const m = i.mapping || {}, up = i.upload, img = i.image || {}, imgStep = (i.steps || {}).image || {};
     newsRows.set(i.id, i);
+    const assignedCats = Array.isArray(i.categories) && i.categories.length
+      ? i.categories.map((c) => ({
+          category_id: c.category_id,
+          category: c.category,
+          subcategory: c.subcategory || '',
+          sub_category_id: c.sub_category_id || null,
+          is_primary: Boolean(c.is_primary),
+        }))
+      : [];
+    const catDisplay = assignedCats.length
+      ? assignedCats.map((c) => (c.subcategory ? `${c.category} › ${c.subcategory}` : c.category)).join(', ')
+      : i.category;
     const steps = Object.entries(i.steps).map(([name, s]) => `<span title="${h(s.detail)}">${badge(`${name}: ${s.state}`, { done: 'good', running: 'info', failed: 'bad' }[s.state])}</span>`).join('');
     const imgStatus = img.provider
       ? badge(`Provider: ${img.provider}`, img.provider === 'card' && img.note ? 'warn' : 'good')
@@ -524,7 +547,8 @@
     const imgNotice = img.note || (up && up.image_note) || (imgStep.state === 'failed' ? imgStep.detail : '');
     showModal(`News #${i.id}`, `
       <div class="row">${statusBadge(i)} ${grade(i)} ${actionsFor(i)} <a href="${safeUrl(i.url)}" target="_blank" rel="noopener noreferrer">Original article ↗</a></div>
-      <dl class="kv section">${kv([['Website', i.source_name], ['Published under', i.category ? `${i.category}${i.category_method ? ` (${i.category_method})` : ''}` : ''], ['Access', `${i.access || '—'}${i.access_reason ? ` (${i.access_reason})` : ''}`], ['Publisher date', when(i.published)],
+      <dl class="kv section">${kv([['Website', i.source_name], ['Published under', catDisplay ? `${catDisplay}${i.category_method ? ` (${i.category_method})` : ''}` : ''], ['Access', `${i.access || '—'}${i.access_reason ? ` (${i.access_reason})` : ''}`], ['Publisher date', when(i.published)],
+        ...(i.classification_status === 'uncertain' ? [['Classification', `Uncertain: ${i.classification_error || 'needs review'}`]] : []),
         ...(i.next_retry_at ? [['Next retry', when(i.next_retry_at)]] : []), ...(i.error ? [['Note', i.error]] : []),
         ...(i.duplicate ? [['Matches', `${Math.round(i.duplicate.score * 100)}%: ${i.duplicate.title}`]] : []),
         ...(up ? [['On website', `news #${up.news_id} · ${up.website_status || 'uploaded'} · ${up.category || 'default category'} · rating ${up.rating}`]] : [])])}</dl>
@@ -538,6 +562,17 @@
       </div>
       <div class="section"><h2>Source</h2><strong>${h(i.title)}</strong><div class="sub">${h(i.summary)}</div>
         ${i.text ? `<details class="section"><summary>Extracted text (${i.text.length} characters)</summary><div class="article">${h(i.text)}</div></details>` : ''}</div>
+      <form class="section grid-form" id="categories-form" data-id="${i.id}">
+        <h2 class="wide">Categories &amp; Subcategories</h2>
+        <div class="wide chips" id="cat-selected-chips"></div>
+        <label class="field"><span>Category</span><select id="cat-pick">${(tax.categories || []).map((c) => `<option value="${c.id}">${h(c.name)}</option>`).join('')}</select></label>
+        <label class="field"><span>Subcategory</span><input id="subcat-pick" list="subcat-list" autocomplete="off" placeholder="e.g. market, banking, economy"></label>
+        <datalist id="subcat-list">${(tax.subcategories || []).map((s) => `<option value="${h(s)}">`).join('')}</datalist>
+        <div class="wide row">
+          <button class="btn small" type="button" id="cat-add-btn">Add category/subcategory</button>
+          <button class="btn small primary" type="submit">Save categories</button>
+        </div>
+      </form>
       <form class="section grid-form" id="mapping-form" data-id="${i.id}">
         <h2 class="wide">Stock and sector</h2>
         <label class="field"><span>Primary stock symbol</span><input id="map-primary" list="stock-list" autocomplete="off" value="${h(m.primary ? m.primary.symbol : '')}"></label>
@@ -548,6 +583,47 @@
       </form>
       <div class="section"><h2>History</h2><ul class="history-list">${(i.history || []).slice().reverse().map((e) => `<li>${when(`${e.at}Z`)} — ${h(e.event)}</li>`).join('')}</ul></div>`);
     openItemId = id;
+    let draftCats = assignedCats.map((c) => ({ ...c }));
+    const renderCatChips = () => {
+      const box = $('cat-selected-chips');
+      if (!box) return;
+      box.innerHTML = draftCats.length
+        ? draftCats.map((c, idx) => `<span class="chip cat${c.is_primary ? ' primary-cat' : ''}">${h(c.subcategory ? `${c.category} › ${c.subcategory}` : c.category)} <button type="button" class="chip-x" data-cat-rm="${idx}" aria-label="Remove">&times;</button></span>`).join('')
+        : '<span class="muted small-text">No categories selected yet. Add one or more below.</span>';
+    };
+    renderCatChips();
+    $('cat-add-btn')?.addEventListener('click', () => {
+      const sel = $('cat-pick');
+      if (!sel || !sel.value) return;
+      const cid = Number(sel.value);
+      const cname = sel.options[sel.selectedIndex]?.textContent || '';
+      const sub = ($('subcat-pick')?.value || '').trim().toLowerCase();
+      if (draftCats.some((c) => c.category_id === cid && c.subcategory === sub)) {
+        toast('That category and subcategory is already selected');
+        return;
+      }
+      draftCats.push({ category_id: cid, category: cname, subcategory: sub, is_primary: draftCats.length === 0 });
+      if ($('subcat-pick')) $('subcat-pick').value = '';
+      renderCatChips();
+    });
+    $('cat-selected-chips')?.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-cat-rm]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.catRm);
+      draftCats.splice(idx, 1);
+      if (draftCats.length && !draftCats.some((c) => c.is_primary)) draftCats[0].is_primary = true;
+      renderCatChips();
+    });
+    $('categories-form')?.addEventListener('submit', async (ev) => {
+      ev.preventDefault();
+      if (!draftCats.length) { toast('Select at least one category', true); return; }
+      const res = await put(`/items/${id}/categories`, { assignments: draftCats });
+      if (res) {
+        toast('Categories saved');
+        await openItem(id);
+        showViewData();
+      }
+    });
     $('regen-image-btn')?.addEventListener('click', async () => {
       const btn = $('regen-image-btn');
       btn.disabled = true;
@@ -603,14 +679,20 @@
     const tones = ['blue', 'violet', 'green', 'amber', 'teal', 'red'];
     $('site-groups').innerHTML = groups.size ? [...groups].map(([name, list], n) => `<div class="card flush site-group" data-tone="${tones[n % tones.length]}">
       <div class="group-head"><h2>${h(name)}</h2><span class="muted small-text">${list.filter((s) => s.enabled).length} of ${list.length} on</span></div>
-      ${list.map((s) => `<div class="site ${s.enabled ? '' : 'off'}" data-find="${h(`${s.name} ${s.url} ${s.category}`.toLowerCase())}">
+      ${list.map((s) => {
+        const scats = Array.isArray(s.categories) && s.categories.length ? s.categories : [];
+        const catTags = scats.length ? `<div class="chips" style="margin-top:4px">${scats.map((c) => `<span class="chip cat">${h(c.label || (c.subcategory ? `${c.category} › ${c.subcategory}` : c.category))}</span>`).join('')}</div>` : '';
+        const findText = `${s.name} ${s.url} ${s.category} ${scats.map((c) => `${c.category} ${c.subcategory}`).join(' ')}`.toLowerCase();
+        return `<div class="site ${s.enabled ? '' : 'off'}" data-find="${h(findText)}">
         <input type="checkbox" class="switch" data-toggle="${h(s.id)}" ${s.enabled ? 'checked' : ''} aria-label="Use ${h(s.name)}">
         <div><div class="site-name">${h(s.name)}</div><div class="sub"><a href="${safeUrl(s.url)}" target="_blank" rel="noopener noreferrer">${h(s.url)}</a></div>
+          ${catTags}
           ${s.enabled ? `<div class="sub">${h(scheduleText(s))}</div>` : ''}
           ${s.enabled && s.health && s.health.error ? `<div class="sub">${h(s.health.error)}</div>` : s.note ? `<div class="sub">${h(s.note)}</div>` : ''}</div>
         <div>${state(s)}</div>
         <div class="row">${s.enabled ? `<button class="btn small" data-checknow="${h(s.id)}">Check now</button>` : ''}<button class="btn small" data-test="${h(s.id)}">Test</button><button class="btn small" data-edit="${h(s.id)}">Edit</button><button class="btn small danger" data-remove="${h(s.id)}">Remove</button></div>
-      </div>`).join('')}</div>`).join('') : '<div class="card empty">No websites yet. Add one or import your document.</div>';
+      </div>`;
+      }).join('')}</div>`).join('') : '<div class="card empty">No websites yet. Add one or import your document.</div>';
     $('site-summary').textContent = `${sites.filter((s) => s.enabled).length} of ${sites.length} websites on`;
     filterSites();
     loadDestinations();
@@ -646,11 +728,31 @@
 
   const categoryList = () => `<datalist id="category-names">${[...new Set(sites.map((s) => s.category).filter(Boolean))].map((c) => `<option value="${h(c)}">`).join('')}</datalist>`;
 
-  function siteForm(s) {
+  let siteDraftCats = [];
+
+  async function siteForm(s) {
+    const tax = await loadTaxonomy();
     const options = (list, current) => list.map(([v, label]) => `<option value="${v}" ${v === current ? 'selected' : ''}>${label}</option>`).join('');
+    if (s && Array.isArray(s.categories) && s.categories.length) {
+      siteDraftCats = s.categories.map((c) => ({ ...c }));
+    } else if (s && s.category) {
+      siteDraftCats = [{ category: s.category, subcategory: '', is_primary: true, label: s.category }];
+    } else {
+      siteDraftCats = [];
+    }
     showModal(s ? 'Edit website' : 'Add website', `<form id="site-form" class="grid-form" data-id="${h(s ? s.id : '')}">
       <label class="field wide"><span>Page or feed address</span><input id="sf-url" type="url" required placeholder="https://example.com/markets/news" value="${h(s ? s.url : '')}"></label>
-      <label class="field"><span>Category</span><input id="sf-category" list="category-names" required value="${h(s ? s.category : '')}">${categoryList()}</label>
+      <div class="field wide">
+        <span>Categories &amp; Subcategories (multi-select)</span>
+        <div class="chips" id="sf-cat-chips"></div>
+        <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap">
+          <select id="sf-cat-pick" style="flex:1;min-width:160px">${(tax.categories || []).map((c) => `<option value="${c.id}">${h(c.name)}</option>`).join('')}</select>
+          <input id="sf-subcat-pick" list="sf-subcat-list" autocomplete="off" placeholder="Subcategory (e.g. market, banking)" style="flex:1;min-width:160px">
+          <datalist id="sf-subcat-list">${(tax.subcategories || []).map((sub) => `<option value="${h(sub)}">`).join('')}</datalist>
+          <button class="btn small" type="button" id="sf-cat-add">Add</button>
+        </div>
+        <input id="sf-category" type="hidden" value="${h(s ? s.category : '')}">
+      </div>
       <label class="field"><span>Name (optional)</span><input id="sf-name" value="${h(s ? s.name : '')}"></label>
       <label class="field"><span>Check this website every</span><select id="sf-interval">${[[0, 'Default (Settings)'], [5, '5 minutes'], [10, '10 minutes'], [15, '15 minutes'], [30, '30 minutes'], [60, '1 hour'], [120, '2 hours'], [180, '3 hours'], [360, '6 hours'], [720, '12 hours'], [1440, '1 day']].map(([v, label]) => `<option value="${v}" ${v === (s ? s.interval_minutes || 0 : 0) ? 'selected' : ''}>${label}</option>`).join('')}</select><small>Each website has its own schedule.</small></label>
       <label class="check wide"><input type="checkbox" id="sf-imgref" ${s && s.image_reference ? 'checked' : ''}><span>I have permission to use this website's article photos as a reference for our own images</span></label>
@@ -661,9 +763,54 @@
       </div></details>
       <div class="wide row"><button class="btn primary" type="submit">${s ? 'Save' : 'Check and add'}</button></div>
       <div class="wide section" id="site-check"></div></form>`);
+
+    const renderSiteCats = () => {
+      const box = $('sf-cat-chips');
+      if (!box) return;
+      box.innerHTML = siteDraftCats.length
+        ? siteDraftCats.map((c, idx) => `<span class="chip cat${c.is_primary ? ' primary-cat' : ''}">${h(c.label || (c.subcategory ? `${c.category} › ${c.subcategory}` : c.category))} <button type="button" class="chip-x" data-sf-cat-rm="${idx}" aria-label="Remove">&times;</button></span>`).join('')
+        : '<span class="muted small-text">No categories selected yet. Add one or more below.</span>';
+      if ($('sf-category')) {
+        $('sf-category').value = siteDraftCats.length ? (siteDraftCats[0].label || siteDraftCats[0].category || '') : '';
+      }
+    };
+    renderSiteCats();
+    $('sf-cat-add')?.addEventListener('click', () => {
+      const sel = $('sf-cat-pick');
+      if (!sel || !sel.value) return;
+      const cid = Number(sel.value);
+      const cname = sel.options[sel.selectedIndex]?.textContent || '';
+      const sub = ($('sf-subcat-pick')?.value || '').trim().toLowerCase();
+      if (siteDraftCats.some((c) => (c.category_id === cid || (!c.category_id && c.category === cname)) && (c.subcategory || '') === sub)) {
+        toast('That category and subcategory is already selected');
+        return;
+      }
+      const label = sub ? `${cname} › ${sub}` : cname;
+      siteDraftCats.push({ category_id: cid, category: cname, subcategory: sub, is_primary: siteDraftCats.length === 0, label });
+      if ($('sf-subcat-pick')) $('sf-subcat-pick').value = '';
+      renderSiteCats();
+    });
+    $('sf-cat-chips')?.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('[data-sf-cat-rm]');
+      if (!btn) return;
+      const idx = Number(btn.dataset.sfCatRm);
+      siteDraftCats.splice(idx, 1);
+      if (siteDraftCats.length && !siteDraftCats.some((c) => c.is_primary)) siteDraftCats[0].is_primary = true;
+      renderSiteCats();
+    });
   }
 
-  const readSiteForm = () => ({ url: $('sf-url').value.trim(), category: $('sf-category').value.trim(), name: $('sf-name').value.trim(), kind: $('sf-kind').value, render: $('sf-render').value, link_pattern: $('sf-pattern').value.trim(), interval_minutes: Number($('sf-interval').value) || 0, image_reference: $('sf-imgref').checked });
+  const readSiteForm = () => ({
+    url: $('sf-url').value.trim(),
+    category: (siteDraftCats.length ? (siteDraftCats[0].label || siteDraftCats[0].category) : $('sf-category').value).trim(),
+    categories: siteDraftCats.map((c) => ({ ...c })),
+    name: $('sf-name').value.trim(),
+    kind: $('sf-kind').value,
+    render: $('sf-render').value,
+    link_pattern: $('sf-pattern').value.trim(),
+    interval_minutes: Number($('sf-interval').value) || 0,
+    image_reference: $('sf-imgref').checked,
+  });
 
   function checkReport(c) {
     const a = c.article;
@@ -683,6 +830,7 @@
 
   async function submitSite(form) {
     const id = form.dataset.id, existing = sites.find((s) => s.id === id), values = readSiteForm();
+    if (!values.categories.length && !values.category) { toast('Select at least one category', true); return; }
     if (existing) { const { health, schedule, ...rest } = existing; saveSite({ ...rest, ...values, name: values.name || existing.name }); return; }
     const button = form.querySelector('button[type=submit]');
     button.disabled = true;

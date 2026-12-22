@@ -14,7 +14,7 @@ content-based AI/keyword classification remains the fallback for generic sources
 
 import re
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional
 from urllib.parse import urlsplit
 
@@ -126,10 +126,14 @@ _TOPIC_WORDS: dict[str, tuple] = {
                 "subsidy", "ministry", "growth forecast", "interest rate"),
     "market": ("sensex", "nifty", "stock market", "stocks", "shares", "equity", "equities", "indices", "index", "fii", "dii",
                "rally", "bull run", "market cap", "target price", "brokerage", "sebi", "mutual fund", "trading session"),
-    "banking": ("bank", "banks", "nbfc", "lender", "loan", "loans", "deposit", "npa", "credit growth", "banking"),
+    "banking": ("bank", "banks", "nbfc", "lender", "loan", "loans", "deposit", "npa", "credit growth", "banking",
+                "rbi", "monetary policy", "repo rate", "financial services", "interest rate", "interest rates"),
+    "corporate": ("acquisition", "merger", "joint venture", "order win", "contract", "partnership", "expansion",
+                  "plant", "factory", "board", "ceo", "md", "stake", "subsidiary", "corporate", "capex", "launch"),
     "technology": ("artificial intelligence", "software", "semiconductor", "cloud", "startup", "cybersecurity", "chip", "chips",
-                   "tech", "technology", "data centre", "gpu"),
+                   "tech", "technology", "data centre", "gpu", "it services", "saas"),
     "earnings": ("net profit", "quarterly results", "q1", "q2", "q3", "q4", "revenue", "ebitda", "earnings", "dividend", "results"),
+    "business": ("company", "business", "revenue", "sales", "deal", "layoffs", "restructuring", "supply chain"),
 }
 _INDIA = ("india", "indian", "rbi", "sebi", "sensex", "nifty", "bse", "nse", "rupee", "rs", "₹", "crore", "lakh", "mumbai",
           "new delhi", "modi", "dalal street", "gift nifty")
@@ -327,3 +331,419 @@ def save_default(label: str, user_id: Optional[int] = None) -> None:
         raise ValueError("That is not a place the website files news under")
     if not settings_service.set(DEFAULT_SETTING, label or "", "Default place for news that cannot be placed", user_id):
         raise RuntimeError("Failed to save the default place")
+
+
+# ══════════════════════════════════════════════════════════════════════
+# Multi-category & multi-subcategory classification + NSE default logic
+# ══════════════════════════════════════════════════════════════════════
+
+@dataclass
+class CategoryRow:
+    id: int
+    name: str
+    slug: str
+    parent_id: int = 0
+
+
+@dataclass
+class CategoryAssignment:
+    category_id: int
+    category: str
+    subcategory: str = ""
+    sub_category_id: Optional[int] = None
+    is_primary: bool = False
+    assignment_source: str = "auto"
+
+    @property
+    def label(self) -> str:
+        return f"{self.category} › {self.subcategory}" if self.subcategory else self.category
+
+    def key(self) -> tuple[int, str]:
+        return (self.category_id, _clean_sub(self.subcategory))
+
+    def to_dict(self) -> dict:
+        return {
+            "category_id": self.category_id,
+            "category": self.category,
+            "subcategory": self.subcategory,
+            "sub_category_id": self.sub_category_id,
+            "is_primary": self.is_primary,
+            "assignment_source": self.assignment_source,
+            "label": self.label,
+        }
+
+
+@dataclass
+class ClassificationResult:
+    assignments: list[CategoryAssignment] = field(default_factory=list)
+    status: str = "classified"       # classified | fallback | nse_default | uncertain
+    error: str = ""
+    method: str = "ai"               # ai | deterministic | nse_default | hybrid
+
+    def primary(self) -> Optional[CategoryAssignment]:
+        return next((a for a in self.assignments if a.is_primary), self.assignments[0] if self.assignments else None)
+
+
+_NSE_SOURCES = ("nse", "nse_pdf", "nse-filings", "nse_filings", "nseindia")
+
+
+def is_nse_source(source_id: str = "", source_name: str = "", source_url: str = "",
+                  announcement_type: str = "") -> bool:
+    """Identify NSE-originated news using the project's actual source signals."""
+    sid = (source_id or "").strip().lower()
+    sname = (source_name or "").strip().lower()
+    surl = (source_url or "").strip().lower()
+    atype = (announcement_type or "").strip().lower()
+    if sid in _NSE_SOURCES or sid.startswith("nse"):
+        return True
+    if "nseindia.com" in surl:
+        return True
+    if sname.startswith("nse") or "national stock exchange" in sname:
+        return True
+    # Legacy/NSE PDF pipeline rows in scraped_pdfs do not use the 'wf1|' prefix
+    if atype and not atype.startswith("wf1|"):
+        return True
+    return False
+
+
+def load_taxonomy() -> list[CategoryRow]:
+    """Read active categories from the database without inventing or modifying rows."""
+    try:
+        with get_db_session() as session:
+            rows = session.execute(
+                text("SELECT id, name, slug, COALESCE(parent_id, 0) FROM categories WHERE status = 'active' ORDER BY id")
+            ).fetchall()
+        return [CategoryRow(int(r[0]), str(r[1] or "").strip(), str(r[2] or "").strip().lower(), int(r[3] or 0))
+                for r in rows if r[1]]
+    except Exception as exc:
+        logger.warning(f"Could not load categories taxonomy: {exc}")
+        return []
+
+
+def _norm_name(value: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", (value or "").lower()).strip()
+
+
+def _find_category(taxonomy: list[CategoryRow], *, category_id: Optional[int] = None,
+                   name: str = "", slug: str = "") -> Optional[CategoryRow]:
+    if category_id is not None:
+        match = next((c for c in taxonomy if c.id == int(category_id)), None)
+        if match:
+            return match
+        return None
+    if slug:
+        s = slug.strip().lower()
+        match = next((c for c in taxonomy if c.slug == s), None)
+        if match:
+            return match
+    n = _norm_name(name)
+    if not n:
+        return None
+    for c in taxonomy:
+        if _norm_name(c.name) == n or _norm_name(c.slug) == n:
+            return c
+    return None
+
+
+def _find_sub_category_id(taxonomy: list[CategoryRow], subcategory: str,
+                          parent_id: Optional[int] = None) -> Optional[int]:
+    sub = _norm_name(subcategory)
+    if not sub:
+        return None
+    # Prefer child row under parent_id, then exact topic row
+    if parent_id:
+        child = next((c for c in taxonomy if c.parent_id == parent_id and _norm_name(c.name) == sub), None)
+        if child:
+            return child.id
+    exact = next((c for c in taxonomy if _norm_name(c.name) == sub), None)
+    if exact:
+        return exact.id
+    aliases = {
+        "banking and finance": ("banking", "banking finance"),
+        "corporate": ("earnings", "corporate"),
+        "business": ("market", "economy", "business"),
+    }
+    for alias in aliases.get(sub, ()):
+        found = next((c for c in taxonomy if _norm_name(c.name) == alias), None)
+        if found:
+            return found.id
+    return None
+
+
+def resolve_assignment(taxonomy: list[CategoryRow], *, category_id: Optional[int] = None,
+                       category_name: str = "", subcategory: str = "",
+                       sub_category_id: Optional[int] = None,
+                       is_primary: bool = False, source: str = "auto") -> Optional[CategoryAssignment]:
+    """Resolve and validate a (category, subcategory) pair against the database taxonomy."""
+    if not taxonomy:
+        return None
+    sub_clean = _clean_sub(subcategory)
+    cat_row: Optional[CategoryRow] = None
+
+    if category_id is not None:
+        cat_row = _find_category(taxonomy, category_id=category_id)
+        if cat_row is None:
+            return None
+    else:
+        norm_cat = _norm_name(category_name)
+        cat_row = _find_category(taxonomy, name=category_name)
+        if cat_row is None:
+            # Map canonical labels to existing DB categories without creating new ones
+            canonical_slugs = {
+                "india market": ("india-market", "india", "market"),
+                "indian market": ("india-market", "india", "market"),
+                "india": ("india", "india-market"),
+                "india economy": ("india-economy", "economy", "india"),
+                "indian economics": ("india-economy", "economy", "india"),
+                "indian economy": ("india-economy", "economy", "india"),
+                "indian ipo": ("india-ipo", "ipo"),
+                "india ipo": ("india-ipo", "ipo"),
+                "global": ("global", "global-all-news"),
+                "global market": ("global", "global-all-news"),
+                "commodity": ("india-commodity", "commodity"),
+                "commodities": ("india-commodity", "commodity"),
+                "currency": ("india-currency", "currency"),
+            }
+            for candidate_slug in canonical_slugs.get(norm_cat, ()):
+                cat_row = _find_category(taxonomy, slug=candidate_slug)
+                if cat_row:
+                    break
+        if cat_row is None:
+            return None
+
+    # Validate sub_category_id if explicitly provided
+    resolved_sub_id: Optional[int] = None
+    if sub_category_id is not None:
+        sub_row = _find_category(taxonomy, category_id=sub_category_id)
+        if sub_row is None:
+            return None
+        resolved_sub_id = sub_row.id
+        if not sub_clean:
+            sub_clean = _clean_sub(sub_row.name)
+    elif sub_clean:
+        resolved_sub_id = _find_sub_category_id(taxonomy, sub_clean, parent_id=cat_row.id)
+
+    return CategoryAssignment(
+        category_id=cat_row.id,
+        category=cat_row.name,
+        subcategory=sub_clean,
+        sub_category_id=resolved_sub_id,
+        is_primary=is_primary,
+        assignment_source=source,
+    )
+
+
+def deduplicate_assignments(assignments: list[CategoryAssignment]) -> list[CategoryAssignment]:
+    """Deduplicate by (category_id, subcategory) while preserving order and primary flag."""
+    seen: dict[tuple[int, str], CategoryAssignment] = {}
+    for item in assignments:
+        k = item.key()
+        if k not in seen:
+            seen[k] = item
+        elif item.is_primary:
+            seen[k].is_primary = True
+    result = list(seen.values())
+    if result and not any(a.is_primary for a in result):
+        result[0].is_primary = True
+    return result
+
+
+def nse_default_assignment(taxonomy: list[CategoryRow]) -> Optional[CategoryAssignment]:
+    """Mandatory default for NSE-originated news: India Market -> Market (never Global)."""
+    for cat_name, sub_name in (
+        ("India Market", "market"),
+        ("India", "market"),
+        ("Market", "market"),
+    ):
+        found = resolve_assignment(taxonomy, category_name=cat_name, subcategory=sub_name,
+                                   is_primary=True, source="nse_default")
+        if found and not re.search(r"global|world|international", found.category, re.IGNORECASE):
+            return found
+    return None
+
+
+def _taxonomy_prompt_text(taxonomy: list[CategoryRow]) -> str:
+    lines = [f"- {c.name} (slug: {c.slug})" for c in taxonomy]
+    lines.append("Common subcategories: market, banking, economy, corporate, earnings, ipo, commodity, currency, technology, business")
+    return "\n".join(lines)
+
+
+def _deterministic_assignments(taxonomy: list[CategoryRow], title: str, summary: str, body: str,
+                               source_url: str = "", category_hint: str = "") -> list[CategoryAssignment]:
+    """Content-first deterministic multi-category classifier (supporting context from source only)."""
+    ev = evidence(title, summary, body, category_hint)
+    topics = ev["topics"]
+    g, i = ev["global"], ev["india"]
+    is_global_story = g >= 2 and g > i
+    is_india_story = i >= 1 and i >= g
+
+    # Supporting source signal (only when content geography is ambiguous)
+    hint_topic = _source_topic(source_url, category_hint)
+    if not is_india_story and not is_global_story and hint_topic == "global":
+        is_global_story = True
+
+    ranked = sorted(((score, name) for name, score in topics.items() if score >= 2.0), reverse=True)
+    # Also allow strong source hint to contribute a topic when content has zero topic hits
+    if not ranked and hint_topic and hint_topic != "global":
+        ranked = [(2.0, hint_topic)]
+
+    candidates: list[CategoryAssignment] = []
+    for idx, (score, topic) in enumerate(ranked[:4]):
+        is_primary = idx == 0
+        if topic == "commodity":
+            a = resolve_assignment(taxonomy, category_name="Commodity", subcategory="commodity",
+                                   is_primary=is_primary, source="deterministic")
+        elif topic == "currency":
+            a = resolve_assignment(taxonomy, category_name="Currency", subcategory="currency",
+                                   is_primary=is_primary, source="deterministic")
+        elif topic == "ipo":
+            cat_name = "Global" if is_global_story else "Indian IPO"
+            a = resolve_assignment(taxonomy, category_name=cat_name, subcategory="ipo",
+                                   is_primary=is_primary, source="deterministic")
+        elif is_global_story:
+            sub = "economy" if topic == "economy" else ("business" if topic in ("corporate", "earnings", "business") else "market")
+            a = resolve_assignment(taxonomy, category_name="Global", subcategory=sub,
+                                   is_primary=is_primary, source="deterministic")
+        else:
+            if topic in ("economy",):
+                a = resolve_assignment(taxonomy, category_name="Indian Economy", subcategory="economy",
+                                       is_primary=is_primary, source="deterministic")
+            else:
+                sub = "banking" if topic == "banking" else ("corporate" if topic in ("corporate", "earnings") else topic)
+                a = resolve_assignment(taxonomy, category_name="India Market", subcategory=sub,
+                                       is_primary=is_primary, source="deterministic")
+        if a:
+            candidates.append(a)
+
+    if not candidates and is_global_story and g >= 3:
+        a = resolve_assignment(taxonomy, category_name="Global", subcategory="general",
+                               is_primary=True, source="deterministic")
+        if a:
+            candidates.append(a)
+
+    return deduplicate_assignments(candidates)
+
+
+def classify_multi(
+    title: str,
+    summary: str,
+    body: str,
+    *,
+    source_id: str = "",
+    source_name: str = "",
+    source_url: str = "",
+    category_hint: str = "",
+    announcement_type: str = "",
+    ai_category: str = "",
+    ai_categories: Optional[list] = None,
+    companies: tuple = (),
+    use_ai: bool = True,
+) -> ClassificationResult:
+    """Automatic multi-category & multi-subcategory classification.
+
+    - NSE-originated news always receives India Market -> Market by default (never Global),
+      while preserving any additional valid categories identified by content/AI analysis.
+    - Non-NSE news is classified by full content (title, summary, body, entities), with
+      AI multi-category classification and deterministic content fallback.
+    - Never silently falls back to Global when uncertain; records explicit status & error.
+    """
+    taxonomy = load_taxonomy()
+    if not taxonomy:
+        return ClassificationResult([], "uncertain", "No active categories found in database", "none")
+
+    nse = is_nse_source(source_id, source_name, source_url, announcement_type)
+    ev = evidence(title, summary, body, category_hint)
+    india_clear = nse or (ev["india"] >= 2 and ev["india"] > ev["global"])
+
+    assignments: list[CategoryAssignment] = []
+    method = "ai"
+    ai_error = ""
+
+    # 1. Use pre-supplied AI multi-categories if available
+    if ai_categories:
+        for idx, entry in enumerate(ai_categories):
+            if isinstance(entry, dict):
+                c_name = str(entry.get("category") or "").strip()
+                s_name = str(entry.get("subcategory") or "").strip()
+                is_prim = bool(entry.get("primary", idx == 0))
+            else:
+                c_name, s_name, is_prim = str(entry).strip(), "", idx == 0
+            resolved = resolve_assignment(taxonomy, category_name=c_name, subcategory=s_name,
+                                          is_primary=is_prim, source="ai")
+            if resolved:
+                if india_clear and re.search(r"global|world|international", resolved.category, re.IGNORECASE):
+                    continue
+                assignments.append(resolved)
+
+    # 2. Otherwise call AI multi-category classifier if enabled
+    if not assignments and use_ai:
+        try:
+            answer = ask_json(
+                prompts.MULTI_CATEGORY_SYSTEM,
+                prompts.multi_category_user(
+                    _taxonomy_prompt_text(taxonomy), title, summary, body,
+                    source_name=source_name, source_url=source_url, hint=category_hint, companies=companies,
+                ),
+                max_tokens=220,
+            )
+            raw_list = (answer or {}).get("assignments") if isinstance(answer, dict) else None
+            if isinstance(raw_list, list):
+                for idx, entry in enumerate(raw_list):
+                    if not isinstance(entry, dict):
+                        continue
+                    c_name = str(entry.get("category") or "").strip()
+                    s_name = str(entry.get("subcategory") or "").strip()
+                    is_prim = bool(entry.get("primary", idx == 0))
+                    resolved = resolve_assignment(taxonomy, category_name=c_name, subcategory=s_name,
+                                                  is_primary=is_prim, source="ai")
+                    if resolved:
+                        if india_clear and re.search(r"global|world|international", resolved.category, re.IGNORECASE):
+                            continue
+                        assignments.append(resolved)
+            elif answer is None:
+                ai_error = "AI multi-category classifier returned no response"
+        except Exception as exc:
+            ai_error = f"AI classification failed: {exc}"
+            logger.warning(ai_error)
+
+    # 3. Also incorporate single ai_category from the 5-in-1 analysis if still empty (unless it's blind Global on Indian content)
+    if not assignments and ai_category:
+        key = ai_category.strip().lower()
+        if not (key == "global" and india_clear):
+            if key in _LABEL_TOPIC:
+                topic = _LABEL_TOPIC[key] or "general"
+                cat_name = "Global" if key == "global" else ai_category
+                resolved = resolve_assignment(taxonomy, category_name=cat_name, subcategory=topic,
+                                              is_primary=True, source="ai")
+                if resolved:
+                    assignments.append(resolved)
+
+    # 4. Deterministic content fallback if AI failed or returned nothing valid
+    status = "classified"
+    if not assignments:
+        assignments = _deterministic_assignments(taxonomy, title, summary, body, source_url, category_hint)
+        if assignments:
+            method = "deterministic"
+            status = "fallback"
+
+    # 5. Enforce NSE mandatory default: India Market -> Market (never Global by default)
+    if nse:
+        default_nse = nse_default_assignment(taxonomy)
+        if default_nse:
+            # Remove any accidental Global assignment on NSE unless content is strongly global
+            if ev["global"] <= ev["india"]:
+                assignments = [a for a in assignments
+                               if not re.search(r"global|world|international", a.category, re.IGNORECASE)]
+            assignments = deduplicate_assignments([default_nse, *assignments])
+            if not any(a.assignment_source != "nse_default" for a in assignments):
+                method = "nse_default"
+                status = "nse_default"
+            else:
+                method = "hybrid"
+
+    assignments = deduplicate_assignments(assignments)
+    if not assignments:
+        reason = ai_error or "Classification uncertain: insufficient content/taxonomy match (not assigned to Global)"
+        return ClassificationResult([], "uncertain", reason, "none")
+
+    return ClassificationResult(assignments, status, ai_error if status == "fallback" else "", method)

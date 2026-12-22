@@ -22,7 +22,7 @@ from typing import Optional
 
 from app.ai.errors import explain
 from app.ai.provider import get_active_provider
-from app.automation import compare, config, entities, filters, images, paywall, publisher, quality, runtime, sources, store, writer
+from app.automation import categories, compare, config, entities, filters, images, paywall, publisher, quality, runtime, sources, store, writer
 from app.automation.extract import (Article, Link, extract_article, looks_like_feed, parse_date, parse_feed, parse_listing,
                                     story_only)
 from app.automation.net import BrowserRenderer, Fetcher, FetchError
@@ -221,7 +221,7 @@ def _save_item(ctx: Context, existing: Optional[store.Item], link: Link, source_
 def ingest(ctx: Context, source: sources.Source, link: Link, existing: Optional[store.Item] = None) -> Optional[int]:
     record = dict(existing.record) if existing else {}
     record.update({"source_id": source.id, "source_name": source.name, "source_url": source.url,
-                   "url": link.url, "category_hint": source.category})
+                   "url": link.url, "category_hint": source.category, "source_categories": source.categories})
     record.setdefault("title", link.title)
     record.setdefault("summary", link.summary)
     record.setdefault("image_url", link.image_url)
@@ -541,6 +541,35 @@ def _process(ctx: Context, item_id: int) -> None:
         NewsService._clear_ai_alert()
         mapping = _map_stocks(ctx, record)
         store.save(item.id, record, symbol=(mapping.primary or {}).get("symbol") or None)
+
+        # Automatic multi-category & multi-subcategory classification before upload/persistence
+        if not record.get("manual_categories"):
+            analysis = record.get("analysis") or {}
+            draft = record.get("draft") or {}
+            cls_result = categories.classify_multi(
+                draft.get("title") or record.get("title", ""),
+                draft.get("summary") or record.get("summary", ""),
+                draft.get("body") or record.get("text", ""),
+                source_id=record.get("source_id", item.source_id),
+                source_name=record.get("source_name", ""),
+                source_url=record.get("source_url", record.get("url", "")),
+                category_hint=record.get("category_hint", ""),
+                announcement_type=record.get("announcement_type", ""),
+                ai_category=analysis.get("category", ""),
+                ai_categories=analysis.get("categories"),
+                companies=tuple(s["name"] for s in mapping.all_stocks() if s.get("name")),
+            )
+            record["categories"] = [a.to_dict() for a in cls_result.assignments]
+            record["classification_status"] = cls_result.status
+            record["classification_error"] = cls_result.error
+            record["classification_method"] = cls_result.method
+            _step(
+                record,
+                "category",
+                "done" if cls_result.assignments else "uncertain",
+                ", ".join(a.label for a in cls_result.assignments) or cls_result.error,
+            )
+            store.save(item.id, record)
 
         # nothing below is paid for or published unless the story clears these two checks
         if not record.get("override"):

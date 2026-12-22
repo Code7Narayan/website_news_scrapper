@@ -38,6 +38,7 @@ class Source:
     link_pattern: str = ""            # optional regex for html listings
     render: str = "auto"              # auto | http | browser
     category: str = ""                # news category (mapped to a website category)
+    categories: list = field(default_factory=list)  # optional multi-category & multi-subcategory assignments
     note: str = ""                    # shown in the dashboard
     interval_minutes: int = 0         # how often this website is checked; 0 = the default interval
     image_reference: bool = False     # the operator has the right to use this website's photos as a reference for new pictures
@@ -92,12 +93,50 @@ def parse_source(raw: dict) -> Source:
             re.compile(pattern)
         except re.error as exc:
             raise ValueError(f"{name}: invalid link pattern ({exc})")
+    raw_cats = raw.get("categories")
+    parsed_cats: list[dict] = []
+    if isinstance(raw_cats, list):
+        seen_cats: set[tuple] = set()
+        for idx, entry in enumerate(raw_cats):
+            if isinstance(entry, dict):
+                cid = entry.get("category_id")
+                cname = str(entry.get("category") or "").strip()[:100]
+                sub = str(entry.get("subcategory") or "").strip().lower()[:50]
+                scid = entry.get("sub_category_id")
+                if not cname and cid is None:
+                    continue
+                key = (int(cid) if cid is not None else cname.lower(), sub)
+                if key in seen_cats:
+                    continue
+                seen_cats.add(key)
+                label = f"{cname} › {sub}" if (cname and sub) else (cname or sub)
+                parsed_cats.append({
+                    **({"category_id": int(cid)} if cid is not None else {}),
+                    "category": cname,
+                    "subcategory": sub,
+                    **({"sub_category_id": int(scid)} if scid is not None else {}),
+                    "is_primary": bool(entry.get("is_primary", idx == 0)),
+                    "label": str(entry.get("label") or label)[:150],
+                })
+            elif isinstance(entry, str) and entry.strip():
+                cname = entry.strip()[:100]
+                key = (cname.lower(), "")
+                if key not in seen_cats:
+                    seen_cats.add(key)
+                    parsed_cats.append({"category": cname, "subcategory": "", "is_primary": idx == 0, "label": cname})
+    if parsed_cats and not any(c.get("is_primary") for c in parsed_cats):
+        parsed_cats[0]["is_primary"] = True
+    primary_cat = str(raw.get("category", "")).strip()[:100]
+    if not primary_cat and parsed_cats:
+        primary_cat = str(parsed_cats[0].get("category") or parsed_cats[0].get("label") or "")[:100]
+
     enabled = raw.get("enabled", True)
     return Source(
         id=sid, name=name, url=url, kind=kind,
         enabled=enabled if isinstance(enabled, bool) else str(enabled).lower() == "true",
         link_pattern=pattern, render=render,
-        category=str(raw.get("category", "")).strip()[:100],
+        category=primary_cat,
+        categories=parsed_cats,
         note=str(raw.get("note", "")).strip()[:200],
         interval_minutes=_interval(raw.get("interval_minutes", 0), name),
         image_reference=str(raw.get("image_reference", False)).lower() == "true",

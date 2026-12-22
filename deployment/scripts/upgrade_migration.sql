@@ -249,6 +249,52 @@ CREATE TABLE IF NOT EXISTS `processing_stats` (
   UNIQUE KEY `uq_stat_date` (`stat_date`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- ──────────────────────────────────────────────────────────
+-- 10. NEW: Multi-category & multi-subcategory classification support
+-- ──────────────────────────────────────────────────────────
+
+SET @col_exists = (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'auto_generated_news' AND COLUMN_NAME = 'classification_status'
+);
+SET @sql = IF(@col_exists = 0,
+  'ALTER TABLE `auto_generated_news` ADD COLUMN `classification_status` VARCHAR(50) DEFAULT ''classified''',
+  'SELECT "classification_status already exists"'
+);
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+SET @col_exists = (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = DATABASE()
+    AND TABLE_NAME = 'auto_generated_news' AND COLUMN_NAME = 'classification_error'
+);
+SET @sql = IF(@col_exists = 0,
+  'ALTER TABLE `auto_generated_news` ADD COLUMN `classification_error` TEXT DEFAULT NULL',
+  'SELECT "classification_error already exists"'
+);
+PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+
+CREATE TABLE IF NOT EXISTS `news_category_assignments` (
+  `id`                BIGINT NOT NULL AUTO_INCREMENT,
+  `news_id`           INT DEFAULT NULL,
+  `article_id`        BIGINT DEFAULT NULL,
+  `category_id`       INT NOT NULL,
+  `subcategory`       VARCHAR(100) NOT NULL DEFAULT '',
+  `sub_category_id`   INT DEFAULT NULL,
+  `is_primary`        TINYINT(1) NOT NULL DEFAULT 0,
+  `assignment_source` VARCHAR(50) NOT NULL DEFAULT 'auto',
+  `created_at`        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_nca_news_cat_sub` (`news_id`, `category_id`, `subcategory`),
+  UNIQUE KEY `uq_nca_article_cat_sub` (`article_id`, `category_id`, `subcategory`),
+  KEY `ix_nca_news_id` (`news_id`),
+  KEY `ix_nca_article_id` (`article_id`),
+  KEY `ix_nca_category_id` (`category_id`),
+  KEY `ix_nca_sub_category_id` (`sub_category_id`),
+  CONSTRAINT `fk_nca_article` FOREIGN KEY (`article_id`) REFERENCES `auto_generated_news` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 SET FOREIGN_KEY_CHECKS = 1;
 
 SELECT 'Migration complete' AS result;

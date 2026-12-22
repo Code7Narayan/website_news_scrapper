@@ -82,19 +82,79 @@ def upload(item_id: int, record: dict, mapping: entities.Mapping) -> dict:
         if duplicate:
             raise DuplicateArticle(reason)
 
-    # The source section is authoritative for publisher-specific listings such as Market,
-    # Indian Economics, Commodity and Currency. Keep content/AI classification as fallback
-    # when the configured source URL/category has no matching website destination.
-    choice = categories.place_from_source(record.get("source_url", ""), record.get("category_hint", ""),
-                                          title, draft.get("summary", ""), draft.get("body", ""))
-    if choice is None:
-        choice = categories.place((record.get("analysis") or {}).get("category", ""), title, draft.get("summary", ""),
-                                  draft.get("body", ""), record.get("category_hint", ""))
-    if choice:
-        category_id, category, subcategory = choice.destination.category_id, choice.destination.label, choice.destination.subcategory
-    else:        # the website has no usable places: keep the configured default, as before
-        category_id = settings_service.get_int("default_category_id", get_settings().default_news_category_id)
-        category, subcategory = "", ""
+    # Automatic multi-category & multi-subcategory classification (content-first, NSE default preserved)
+    if record.get("manual_categories"):
+        taxonomy = categories.load_taxonomy()
+        assignments = [
+            a for a in (
+                categories.resolve_assignment(
+                    taxonomy,
+                    category_id=entry.get("category_id"),
+                    category_name=entry.get("category", ""),
+                    subcategory=entry.get("subcategory", ""),
+                    sub_category_id=entry.get("sub_category_id"),
+                    is_primary=bool(entry.get("is_primary", False)),
+                    source="manual",
+                )
+                for entry in record["manual_categories"]
+            )
+            if a is not None
+        ]
+        assignments = categories.deduplicate_assignments(assignments)
+        cls_status = "manual"
+        cls_error = ""
+        cls_method = "manual"
+    elif record.get("categories"):
+        taxonomy = categories.load_taxonomy()
+        assignments = [
+            a for a in (
+                categories.resolve_assignment(
+                    taxonomy,
+                    category_id=entry.get("category_id"),
+                    category_name=entry.get("category", ""),
+                    subcategory=entry.get("subcategory", ""),
+                    sub_category_id=entry.get("sub_category_id"),
+                    is_primary=bool(entry.get("is_primary", False)),
+                    source=entry.get("assignment_source", "auto"),
+                )
+                for entry in record["categories"]
+            )
+            if a is not None
+        ]
+        assignments = categories.deduplicate_assignments(assignments)
+        cls_status = record.get("classification_status", "classified" if assignments else "uncertain")
+        cls_error = record.get("classification_error", "")
+        cls_method = record.get("classification_method", "ai")
+    else:
+        analysis = record.get("analysis") or {}
+        cls_result = categories.classify_multi(
+            title,
+            draft.get("summary", ""),
+            draft.get("body", "") or record.get("text", ""),
+            source_id=record.get("source_id", ""),
+            source_name=record.get("source_name", ""),
+            source_url=record.get("source_url", record.get("url", "")),
+            category_hint=record.get("category_hint", ""),
+            announcement_type=record.get("announcement_type", ""),
+            ai_category=analysis.get("category", ""),
+            ai_categories=analysis.get("categories"),
+            companies=tuple(s["name"] for s in mapping.all_stocks() if s.get("name")),
+        )
+        assignments = cls_result.assignments
+        cls_status = cls_result.status
+        cls_error = cls_result.error
+        cls_method = cls_result.method
+
+    primary_cat = next((a for a in assignments if a.is_primary), assignments[0] if assignments else None)
+    if primary_cat:
+        category_id = primary_cat.category_id
+        category = primary_cat.label
+        subcategory = primary_cat.subcategory
+        sub_category_id = primary_cat.sub_category_id
+    else:
+        # Never blindly assign Global when classification is uncertain
+        category_id = None
+        category, subcategory, sub_category_id = "", "", None
 
     primary = mapping.primary or {}
     namespace = SimpleNamespace(id=item_id, symbol=primary.get("symbol") or None, company_name=primary.get("name", ""))
@@ -122,24 +182,53 @@ def upload(item_id: int, record: dict, mapping: entities.Mapping) -> dict:
         generation_time_ms=draft.get("elapsed_ms", 0), success=True,
     )
 
-    article_id = existing[0] if existing else NewsService._save_article(namespace, result, slug, status="draft", category_id=category_id)
+    article_id = existing[0] if existing else NewsService._save_article(
+        namespace,
+        result,
+        slug,
+        status="draft",
+        category_id=category_id,
+        classification_status=cls_status,
+        classification_error=cls_error or None,
+    )
     if not article_id:
         raise PublishError("could not save the generated article")
 
     row = _news_row(slug)
     if row is None or row[1] != "published":
-        if not NewsService._sync_to_php_news_table(namespace, result, slug, status="draft", category_id=category_id,
-                                                   thumbnail=thumbnail, rating=rating_for(grade),
-                                                   subcategory=subcategory or None):
+        if not NewsService._sync_to_php_news_table(
+            namespace,
+            result,
+            slug,
+            status="draft",
+            category_id=category_id,
+            thumbnail=thumbnail,
+            rating=rating_for(grade),
+            subcategory=subcategory or None,
+            sub_category_id=sub_category_id,
+            allow_null_category=(cls_status == "uncertain"),
+        ):
             raise PublishError("could not write the website news row")
         row = _news_row(slug)
     if row is None:
         raise PublishError("website news row is missing after upload")
 
+    saved_assignments = NewsService.save_category_assignments(
+        assignments,
+        news_id=row[0],
+        article_id=article_id,
+        replace=True,
+        classification_status=cls_status,
+        classification_error=cls_error or None,
+    )
+
     assigned = entities.apply(slug, mapping, replace=mapping.method == "manual")
     return {
         "slug": slug, "article_id": article_id, "news_id": row[0], "category_id": category_id, "category": category, "subcategory": subcategory,
-        "category_method": choice.method if choice else "default", "category_detail": choice.detail if choice else "",
+        "categories": saved_assignments,
+        "classification_status": cls_status,
+        "classification_error": cls_error,
+        "category_method": cls_method, "category_detail": cls_error or ", ".join(a["label"] for a in saved_assignments),
         "rating": rating_for(grade), "score": score, "thumbnail": thumbnail or "", "image_note": image_note,
         "stock_id": assigned.get("stock_id"), "sector_id": assigned.get("sector_id"),
         "image_pending": not image.get("filename"),

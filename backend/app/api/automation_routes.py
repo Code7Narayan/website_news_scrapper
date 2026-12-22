@@ -39,11 +39,16 @@ def _item_dict(item: store.Item, full: bool = False) -> dict:
     record = item.record
     mapping = record.get("mapping") or {}
     draft = record.get("draft") or {}
+    cats = (record.get("upload") or {}).get("categories") or record.get("categories") or []
+    primary_label = (record.get("upload") or {}).get("category") or (cats[0].get("label") if cats else "") or record.get("category_hint", "")
     data = {
         "id": item.id, "status": item.status, "url": item.url, "title": item.title,
         "source_id": item.source_id, "source_name": record.get("source_name", item.source_id),
-        "category": (record.get("upload") or {}).get("category") or record.get("category_hint", ""),
-        "category_method": (record.get("upload") or {}).get("category_method", ""),
+        "category": primary_label,
+        "categories": cats,
+        "classification_status": record.get("classification_status") or (record.get("upload") or {}).get("classification_status") or "",
+        "classification_error": record.get("classification_error") or (record.get("upload") or {}).get("classification_error") or "",
+        "category_method": (record.get("upload") or {}).get("category_method") or record.get("classification_method", ""),
         "category_detail": (record.get("upload") or {}).get("category_detail", ""),
         "website_status": (record.get("upload") or {}).get("website_status", ""),
         "access": (record.get("access") or {}).get("status", ""),
@@ -236,6 +241,7 @@ class SourceBody(BaseModel):
     link_pattern: str = ""
     render: str = "auto"
     category: str = ""
+    categories: list[dict] = Field(default_factory=list)
     note: str = ""
     interval_minutes: int = 0
     image_reference: bool = False
@@ -552,6 +558,58 @@ class MappingBody(BaseModel):
 def put_mapping(item_id: int, body: MappingBody, user: dict = Depends(require_auth)):
     try:
         return actions.set_mapping(item_id, body.primary, body.related, body.sector, _who(user))
+    except actions.ActionError as exc:
+        raise HTTPException(400, detail=str(exc))
+
+
+class CategorySelection(BaseModel):
+    category_id: Optional[int] = None
+    category: str = ""
+    subcategory: str = ""
+    sub_category_id: Optional[int] = None
+    is_primary: bool = False
+
+
+class CategoriesBody(BaseModel):
+    assignments: list[CategorySelection] = Field(default_factory=list)
+    # Backward-compatible single-category fields
+    category_id: Optional[int] = None
+    subcategory: str = ""
+
+
+@router.get("/taxonomy")
+def get_taxonomy():
+    """Return active categories and known subcategories from the database."""
+    taxonomy = categories.load_taxonomy()
+    dests = categories.destinations(refresh=True)
+    sub_map: dict[int, set[str]] = {}
+    for d in dests:
+        if d.subcategory:
+            sub_map.setdefault(d.category_id, set()).add(d.subcategory)
+    default_subs = ["market", "banking", "economy", "corporate", "earnings", "ipo", "commodity", "currency", "technology", "business"]
+    return {
+        "categories": [
+            {
+                "id": c.id,
+                "name": c.name,
+                "slug": c.slug,
+                "parent_id": c.parent_id,
+                "subcategories": sorted(sub_map.get(c.id, set())),
+            }
+            for c in taxonomy
+        ],
+        "subcategories": sorted(set(default_subs).union(*(sub_map.values() or [set()]))),
+    }
+
+
+@router.put("/items/{item_id}/categories")
+def put_item_categories(item_id: int, body: CategoriesBody, user: dict = Depends(require_auth)):
+    """Save multiple category & subcategory assignments for an item."""
+    selections = [s.model_dump() for s in body.assignments]
+    if not selections and body.category_id is not None:
+        selections = [{"category_id": body.category_id, "subcategory": body.subcategory, "is_primary": True}]
+    try:
+        return actions.set_categories(item_id, selections, _who(user))
     except actions.ActionError as exc:
         raise HTTPException(400, detail=str(exc))
 
