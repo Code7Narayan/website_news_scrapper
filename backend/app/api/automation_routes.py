@@ -15,8 +15,8 @@ from pydantic import BaseModel, Field
 from app.ai.errors import explain
 from app.ai.provider import get_active_provider, get_provider_api_key
 from app.api.routes import require_auth
-from app.automation import (actions, categories, compare, config, entities, images, node_scraper, onboard, publisher,
-                            runtime, scheduler, sources, store, workflow)
+from app.automation import (actions, categories, compare, config, entities, images, onboard, publisher, runtime, scheduler,
+                            sources, store, workflow)
 from app.automation.net import Fetcher
 from app.automation.store import S
 from app.config import get_settings
@@ -120,22 +120,8 @@ def overview():
             "image_path_configured": bool(config.get_str("wf1_image_public_prefix")),
             "approval_mode": config.get_str("wf1_approval_mode"),
             "publish_status": config.get_str("wf1_publish_status"),
-            "node_scraper": node_scraper.health(),
         },
     }
-
-
-@router.get("/scraper-service/health")
-def scraper_service_health():
-    return node_scraper.health()
-
-
-@router.post("/scraper-service/restart")
-def scraper_service_restart():
-    try:
-        return node_scraper.restart_browser()
-    except Exception as exc:
-        raise HTTPException(503, detail=str(exc))
 
 
 @router.post("/scheduler/start")

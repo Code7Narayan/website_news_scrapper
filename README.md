@@ -71,31 +71,15 @@ supervisorctl reread && supervisorctl update && supervisorctl restart nse-automa
 
 If you copy files over an older version, delete `backend/app/{scraper,downloader,extractor,scheduler}` there too. Run exactly one instance of the app. A cron alternative to the built-in scheduler is `python run.py --run-once`.
 
-### Deploy with Docker Compose (`nseflow` + `scraper-service`)
+### Deploy with Docker Compose (`nseflow`)
 
-`docker-compose.yml` runs two services for this project:
-* `nseflow` on external port `8000` (Python FastAPI + scheduler + dashboard + WhatsApp service).
-* `scraper-service` on internal port `3200` (Node.js + Playwright scraper exclusively for Business Standard and Moneycontrol). `nseflow` reaches it at `http://scraper-service:3200`.
-
-Build and start **only** these two NSE services (leaving any separate `newswriter` project on port `8001` untouched):
+Build and start `nseflow` on port `8000` (leaving any separate `newswriter` project on port `8001` untouched):
 
 ```bash
-docker compose up -d --build nseflow scraper-service
-```
-
-Verify health and logs:
-
-```bash
+docker compose up -d --build nseflow
 docker compose ps
-curl -fsS http://127.0.0.1:8000/health
-docker compose exec nseflow curl -fsS http://scraper-service:3200/health
-docker compose logs --tail=50 scraper-service nseflow
+curl -fsS http://127.0.0.1:8000/api/v1/health
 ```
-
-Troubleshooting:
-* **Scraper service unreachable**: ensure `SCRAPER_SERVICE_URL=http://scraper-service:3200` and `SCRAPER_AUTO_START_SERVICE=false` are set on `nseflow`, and `docker compose ps` shows `scraper-service` as `healthy`.
-* **401 Unauthorized between `nseflow` and `scraper-service`**: ensure `SCRAPER_SERVICE_SECRET` matches on both containers (or leave it unset in both when running on the isolated Docker network).
-* **Publisher 403 / `robots_restricted`**: expected when a publisher blocks datacenter IPs or disallows a path in `robots.txt`; `nseflow` records `wf1_restricted` without bypassing restrictions.
 
 ## First-time setup (dashboard)
 

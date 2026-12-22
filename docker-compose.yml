@@ -1,45 +1,14 @@
 services:
-  scraper-service:
-    build:
-      context: ./scraper-service
-      dockerfile: Dockerfile
-    container_name: nse-publisher-scraper
-    restart: unless-stopped
-    environment:
-      SCRAPER_SERVICE_HOST: "0.0.0.0"
-      SCRAPER_SERVICE_PORT: "3200"
-      SCRAPER_SERVICE_SECRET: "${SCRAPER_SERVICE_SECRET:-}"
-      SCRAPER_BROWSER_MODE: "${SCRAPER_BROWSER_MODE:-headless}"
-      SCRAPER_NAVIGATION_TIMEOUT_MS: "${SCRAPER_NAVIGATION_TIMEOUT_MS:-30000}"
-      SCRAPER_EXTRACTION_TIMEOUT_MS: "${SCRAPER_EXTRACTION_TIMEOUT_MS:-20000}"
-      SCRAPER_RETRY_COUNT: "${SCRAPER_RETRY_COUNT:-2}"
-      SCRAPER_MAX_ARTICLES: "${SCRAPER_MAX_ARTICLES:-10}"
-      SCRAPER_RESPECT_ROBOTS: "true"
-    expose:
-      - "3200"
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3200/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
-
   nseflow:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: nseflow
     restart: unless-stopped
-    depends_on:
-      scraper-service:
-        condition: service_healthy
     env_file:
       - ./backend/.env
     environment:
       PORT: "8000"
-      SCRAPER_SERVICE_URL: "http://scraper-service:3200"
-      SCRAPER_AUTO_START_SERVICE: "false"
-      SCRAPER_SERVICE_SECRET: "${SCRAPER_SERVICE_SECRET:-}"
     ports:
       - "${PORT:-8000}:8000"
     volumes:

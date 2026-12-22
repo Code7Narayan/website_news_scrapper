@@ -26,11 +26,6 @@ COPY whatsapp-service/patch-wwebjs.js /app/whatsapp-service/
 RUN cd /app/whatsapp-service && npm install --omit=dev
 COPY whatsapp-service/ /app/whatsapp-service/
 
-# Copy and install dedicated Publisher Scraper Node.js service (reuses /ms-playwright Chromium)
-COPY scraper-service/package*.json /app/scraper-service/
-RUN cd /app/scraper-service && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --omit=dev
-COPY scraper-service/ /app/scraper-service/
-
 # Copy application files
 COPY backend/ /app/backend/
 COPY frontend/ /app/frontend/
