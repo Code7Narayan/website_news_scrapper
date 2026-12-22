@@ -249,6 +249,9 @@ def _pick_primary(title: str, candidates: list[Candidate]) -> Optional[Candidate
     return titled[0] if leads and all(c.linked for c in titled[1:]) else None
 
 
+_GENERIC_SECTOR_WORDS = frozenset({"industries", "industry", "others", "products", "services", "derived materials"})
+
+
 def _sector_from_text(title: str) -> str:
     try:
         with get_db_session() as session:
@@ -259,8 +262,10 @@ def _sector_from_text(title: str) -> str:
     haystack = _normalise(title)
     hits = []
     for name in sectors:
+        if name.strip().lower() in _GENERIC_SECTOR_WORDS:
+            continue
         words = {_normalise(name)} | {_normalise(s) for s in _SECTOR_SYNONYMS.get(name.lower(), [])}
-        if any(len(w.strip()) >= 4 and w in haystack for w in words):
+        if any(len(w.strip()) >= 4 and w.strip() not in _GENERIC_SECTOR_WORDS and w in haystack for w in words):
             hits.append(name)
     return hits[0] if len(hits) == 1 else ""
 
@@ -348,18 +353,28 @@ def _sector_name(label: str) -> str:
 
 
 def from_analysis(category: str, stock: str, sector: str, title: str, summary: str, body: str,
-                  stocks: Optional[list[Stock]] = None) -> Mapping:
-    """Stock and sector from the combined AI answer (task 4: only for "Indian Market" news).
+                  stocks: Optional[list[Stock]] = None, *, allow_all_indian: bool = False) -> Mapping:
+    """Stock and sector from the combined AI answer.
 
-    The stock must resolve to a listed company; related companies still come from strict matching
-    in the text. Nothing is assigned when the story is not about one company or sector.
+    When `allow_all_indian` is False (legacy mode), only "Indian Market" is mapped.
+    When `allow_all_indian` is True, Indian IPO, Economics, Commodity, and Currency stories
+    also resolve explicitly mentioned listed companies (excluding general index/macro wraps).
     """
     mapping = Mapping(method="analysis")
-    if category != "Indian Market":
+    allowed = (
+        ("Indian Market", "Indian IPO", "Indian Economics", "Commodity", "Currency", "India")
+        if allow_all_indian
+        else ("Indian Market",)
+    )
+    if category not in allowed:
         return mapping
     stocks = load_stocks() if stocks is None else stocks
     candidates = find_candidates(title, summary, body, stocks)
     chosen = _resolve_stock(stock, stocks, candidates)
+    if not chosen and allow_all_indian and candidates and not _ROUNDUP.search(title):
+        picked = _pick_primary(title, candidates)
+        if picked:
+            chosen = next((s for s in stocks if s.symbol == picked.symbol), None)
     if chosen:
         mapping.primary = {"symbol": chosen.symbol, "name": chosen.name, "sector": chosen.sector}
     mapping.related = [_entry(c) for c in candidates

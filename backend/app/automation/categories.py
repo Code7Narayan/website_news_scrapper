@@ -633,6 +633,7 @@ def classify_multi(
     source_name: str = "",
     source_url: str = "",
     category_hint: str = "",
+    source_categories: Optional[list] = None,
     announcement_type: str = "",
     ai_category: str = "",
     ai_categories: Optional[list] = None,
@@ -678,11 +679,19 @@ def classify_multi(
     # 2. Otherwise call AI multi-category classifier if enabled
     if not assignments and use_ai:
         try:
+            source_hint_text = category_hint
+            if source_categories:
+                sc_labels = ", ".join(
+                    str(c.get("label") or c.get("category") or "")
+                    for c in source_categories if isinstance(c, dict)
+                ).strip(", ")
+                if sc_labels and sc_labels not in source_hint_text:
+                    source_hint_text = f"{source_hint_text} ({sc_labels})".strip() if source_hint_text else sc_labels
             answer = ask_json(
                 prompts.MULTI_CATEGORY_SYSTEM,
                 prompts.multi_category_user(
                     _taxonomy_prompt_text(taxonomy), title, summary, body,
-                    source_name=source_name, source_url=source_url, hint=category_hint, companies=companies,
+                    source_name=source_name, source_url=source_url, hint=source_hint_text, companies=companies,
                 ),
                 max_tokens=220,
             )
@@ -725,6 +734,26 @@ def classify_multi(
         if assignments:
             method = "deterministic"
             status = "fallback"
+        elif source_categories:
+            for idx, entry in enumerate(source_categories):
+                if not isinstance(entry, dict):
+                    continue
+                resolved = resolve_assignment(
+                    taxonomy,
+                    category_id=entry.get("category_id"),
+                    category_name=entry.get("category", ""),
+                    subcategory=entry.get("subcategory", ""),
+                    sub_category_id=entry.get("sub_category_id"),
+                    is_primary=bool(entry.get("is_primary", idx == 0)),
+                    source="source_fallback",
+                )
+                if resolved:
+                    if india_clear and re.search(r"global|world|international", resolved.category, re.IGNORECASE):
+                        continue
+                    assignments.append(resolved)
+            if assignments:
+                method = "source_fallback"
+                status = "fallback"
 
     # 5. Enforce NSE mandatory default: India Market -> Market (never Global by default)
     if nse:

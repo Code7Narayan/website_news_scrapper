@@ -469,7 +469,7 @@ def _map_stocks(ctx: Context, record: dict) -> entities.Mapping:
         found = record["analysis"]
         if config.get_bool("wf1_ai_entity_check"):
             mapping = entities.from_analysis(found.get("category", ""), found.get("stock", ""), found.get("sector", ""),
-                                             title, summary, text, ctx.stocks)
+                                             title, summary, text, ctx.stocks, allow_all_indian=True)
         else:
             mapping = entities.identify(title, summary, text, use_ai=False, stocks=ctx.stocks)
         record["mapping"] = mapping.to_dict()
@@ -554,6 +554,7 @@ def _process(ctx: Context, item_id: int) -> None:
                 source_name=record.get("source_name", ""),
                 source_url=record.get("source_url", record.get("url", "")),
                 category_hint=record.get("category_hint", ""),
+                source_categories=record.get("source_categories"),
                 announcement_type=record.get("announcement_type", ""),
                 ai_category=analysis.get("category", ""),
                 ai_categories=analysis.get("categories"),

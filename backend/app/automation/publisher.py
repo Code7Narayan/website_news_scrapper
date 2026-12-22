@@ -135,6 +135,7 @@ def upload(item_id: int, record: dict, mapping: entities.Mapping) -> dict:
             source_name=record.get("source_name", ""),
             source_url=record.get("source_url", record.get("url", "")),
             category_hint=record.get("category_hint", ""),
+            source_categories=record.get("source_categories"),
             announcement_type=record.get("announcement_type", ""),
             ai_category=analysis.get("category", ""),
             ai_categories=analysis.get("categories"),

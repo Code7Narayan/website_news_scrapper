@@ -287,6 +287,52 @@ class NewsService:
         return []
 
     @staticmethod
+    def get_category_assignments_batch(news_ids: list[int]) -> dict[int, list[dict]]:
+        """Batch-fetch saved multi-category assignments for a list of news IDs."""
+        clean_ids = sorted({int(nid) for nid in (news_ids or []) if nid is not None})
+        if not clean_ids:
+            return {}
+        keys = [f"news_cat_map_{nid}" for nid in clean_ids]
+        result: dict[int, list[dict]] = {}
+        with get_db_session() as session:
+            rows = session.query(ScraperSettings).filter(ScraperSettings.key.in_(keys)).all()
+            for row in rows:
+                try:
+                    nid = int(row.key.removeprefix("news_cat_map_"))
+                    parsed = json.loads(row.value or "{}")
+                    items = parsed.get("assignments") if isinstance(parsed, dict) else parsed
+                    if isinstance(items, list):
+                        result[nid] = items
+                except (ValueError, TypeError):
+                    continue
+        return result
+
+    @staticmethod
+    def matches_category_filter(article: dict, category: Optional[str] = None,
+                                subcategory: Optional[str] = None) -> bool:
+        """True if any primary or secondary assignment on `article` matches the filter."""
+        cat_q = (category or "").strip().lower()
+        sub_q = (subcategory or "").strip().lower()
+        if not cat_q and not sub_q:
+            return True
+        entries = list(article.get("categories") or [])
+        if not entries and (article.get("category") or article.get("category_id") or article.get("subcategory")):
+            entries = [{
+                "category_id": article.get("category_id"),
+                "category": article.get("category", ""),
+                "subcategory": article.get("subcategory", ""),
+            }]
+        for entry in entries:
+            c_name = str(entry.get("category") or "").strip().lower()
+            c_id = str(entry.get("category_id") or "").strip().lower()
+            s_name = str(entry.get("subcategory") or "").strip().lower()
+            cat_ok = not cat_q or cat_q in (c_name, c_id)
+            sub_ok = not sub_q or s_name == sub_q
+            if cat_ok and sub_ok:
+                return True
+        return False
+
+    @staticmethod
     def _resolve_thumbnail(symbol: str, company_name: str) -> str:
         """
         Pick a thumbnail for the article, matched by the FULL COMPANY NAME
